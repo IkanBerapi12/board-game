@@ -245,7 +245,7 @@ export const Lobby: React.FC<LobbyProps> = ({
           <label>Your Player Name</label>
           <input
             className="input"
-            placeholder="e.g. Zhafran"
+            placeholder="e.g. Alex"
             maxLength={24}
             value={name}
             onChange={(e) => setName(e.target.value)}
