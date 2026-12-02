@@ -49,7 +49,7 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h3 style={{ margin: 0 }}>Space #{space.index} Details</h3>
+          <h3 style={{ margin: 0 }}>Detail Petak #{space.index}</h3>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={16} />
           </button>
@@ -73,10 +73,10 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
             >
               <div style={{ fontSize: '0.7rem', letterSpacing: 1.5, textTransform: 'uppercase' }}>
                 {space.colorGroup
-                  ? `${COLOR_GROUP_LABELS[space.colorGroup]} Title Deed`
+                  ? `Sertifikat Grup ${COLOR_GROUP_LABELS[space.colorGroup]}`
                   : space.type === 'railroad'
-                    ? 'Railroad'
-                    : 'Utility'}
+                    ? 'Stasiun Kereta (Railroad)'
+                    : 'Perusahaan Utilitas'}
               </div>
               <div style={{ fontSize: '1.15rem', marginTop: 2 }}>{space.name}</div>
             </div>
@@ -84,74 +84,74 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
             <table className="deed-table">
               <tbody>
                 <tr>
-                  <td>Purchase Price</td>
+                  <td>Harga Beli</td>
                   <td>${space.price}</td>
                 </tr>
                 {space.rents && (
                   <>
                     <tr>
-                      <td>Rent (Unimproved)</td>
-                      <td>${space.rents[0]} (Monopoly: ${space.rents[0] * 2})</td>
+                      <td>Sewa (Tanah Kosong)</td>
+                      <td>${space.rents[0]} (Monopoli: ${space.rents[0] * 2})</td>
                     </tr>
                     <tr>
-                      <td>With 1 House</td>
+                      <td>Dengan 1 Rumah</td>
                       <td>${space.rents[1]}</td>
                     </tr>
                     <tr>
-                      <td>With 2 Houses</td>
+                      <td>Dengan 2 Rumah</td>
                       <td>${space.rents[2]}</td>
                     </tr>
                     <tr>
-                      <td>With 3 Houses</td>
+                      <td>Dengan 3 Rumah</td>
                       <td>${space.rents[3]}</td>
                     </tr>
                     <tr>
-                      <td>With 4 Houses</td>
+                      <td>Dengan 4 Rumah</td>
                       <td>${space.rents[4]}</td>
                     </tr>
                     <tr>
-                      <td>With HOTEL</td>
+                      <td>Dengan HOTEL</td>
                       <td>${space.rents[5]}</td>
                     </tr>
                     <tr>
-                      <td>House / Hotel Cost</td>
-                      <td>${space.houseCost} each</td>
+                      <td>Harga Rumah / Hotel</td>
+                      <td>${space.houseCost} per unit</td>
                     </tr>
                   </>
                 )}
                 {space.railroadRents && (
                   <>
-                    <tr><td>1 Railroad owned</td><td>${space.railroadRents[0]}</td></tr>
-                    <tr><td>2 Railroads owned</td><td>${space.railroadRents[1]}</td></tr>
-                    <tr><td>3 Railroads owned</td><td>${space.railroadRents[2]}</td></tr>
-                    <tr><td>4 Railroads owned</td><td>${space.railroadRents[3]}</td></tr>
+                    <tr><td>Punya 1 Stasiun</td><td>${space.railroadRents[0]}</td></tr>
+                    <tr><td>Punya 2 Stasiun</td><td>${space.railroadRents[1]}</td></tr>
+                    <tr><td>Punya 3 Stasiun</td><td>${space.railroadRents[2]}</td></tr>
+                    <tr><td>Punya 4 Stasiun</td><td>${space.railroadRents[3]}</td></tr>
                   </>
                 )}
                 {space.type === 'utility' && (
                   <>
-                    <tr><td>If 1 Utility owned</td><td>4 × Dice Roll</td></tr>
-                    <tr><td>If both Utilities owned</td><td>10 × Dice Roll</td></tr>
+                    <tr><td>Jika punya 1 Utilitas</td><td>4 × Angka Dadu</td></tr>
+                    <tr><td>Jika punya 2 Utilitas</td><td>10 × Angka Dadu</td></tr>
                   </>
                 )}
                 <tr>
-                  <td>Mortgage Value</td>
-                  <td>${mortgageVal} (Unmortgage: ${unmortgageCost})</td>
+                  <td>Nilai Gadai</td>
+                  <td>${mortgageVal} (Tebus: ${unmortgageCost})</td>
                 </tr>
                 <tr>
-                  <td>Current Owner</td>
-                  <td>{owner ? owner.name : 'Bank (Unowned)'}</td>
+                  <td>Pemilik Saat Ini</td>
+                  <td>{owner ? owner.name : 'Bank (Belum Dimiliki)'}</td>
                 </tr>
                 {prop && (
                   <tr>
                     <td>Status</td>
                     <td>
                       {prop.mortgaged
-                        ? 'MORTGAGED'
+                        ? 'DIGADAI'
                         : prop.houses === 5
                           ? '1 Hotel'
                           : prop.houses > 0
-                            ? `${prop.houses} House(s)`
-                            : 'Undeveloped'}
+                            ? `${prop.houses} Rumah`
+                            : 'Belum Dibangun'}
                     </td>
                   </tr>
                 )}
@@ -165,7 +165,7 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
                     className="btn btn-success btn-sm"
                     onClick={() => act('game:build', { spaceIndex })}
                   >
-                    <Home size={14} /> Build (+${space.houseCost})
+                    <Home size={14} /> Bangun (-${space.houseCost})
                   </button>
                 )}
                 {space.type === 'property' && prop.houses > 0 && (
@@ -173,7 +173,7 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
                     className="btn btn-warning btn-sm"
                     onClick={() => act('game:sell_house', { spaceIndex })}
                   >
-                    <Building2 size={14} /> Sell Building (+${Math.floor((space.houseCost ?? 0) / 2)})
+                    <Building2 size={14} /> Jual Bangunan (+${Math.floor((space.houseCost ?? 0) / 2)})
                   </button>
                 )}
                 {space.colorGroup && prop.houses > 0 && (
@@ -181,7 +181,7 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
                     className="btn btn-danger btn-sm"
                     onClick={() => act('game:sell_group_buildings', { colorGroup: space.colorGroup })}
                   >
-                    Sell All Group Buildings
+                    Jual Semua Bangunan Grup
                   </button>
                 )}
                 {!prop.mortgaged ? (
@@ -189,14 +189,14 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
                     className="btn btn-ghost btn-sm"
                     onClick={() => act('game:mortgage', { spaceIndex })}
                   >
-                    <Lock size={14} /> Mortgage (+${mortgageVal})
+                    <Lock size={14} /> Gadai (+${mortgageVal})
                   </button>
                 ) : (
                   <button
                     className="btn btn-primary btn-sm"
                     onClick={() => act('game:unmortgage', { spaceIndex })}
                   >
-                    <Unlock size={14} /> Unmortgage (-${unmortgageCost})
+                    <Unlock size={14} /> Tebus Gadai (-${unmortgageCost})
                   </button>
                 )}
               </div>
@@ -206,15 +206,15 @@ export const TitleDeedModal: React.FC<TitleDeedModalProps> = ({
           <div className="panel-card" style={{ background: '#0e172a' }}>
             <h4 style={{ marginTop: 0 }}>{space.name}</h4>
             <p style={{ color: '#cbd5e1', marginBottom: 0 }}>
-              {space.type === 'go' && 'Collect $200 salary every time you pass or land on GO.'}
+              {space.type === 'go' && 'Terima gaji $200 setiap kali kamu melewati atau berhenti di GO.'}
               {space.type === 'jail' &&
-                'If you land here normally, you are Just Visiting. If sent to Jail, roll doubles within 3 turns, pay $50, or use a Get Out of Jail Free card.'}
-              {space.type === 'free_parking' && 'Free resting space — no penalty, continue transactions as usual.'}
-              {space.type === 'go_to_jail' && 'Go directly to Jail. Do not pass GO, do not collect $200.'}
-              {space.type === 'tax' && `Pay $${space.taxAmount} to the Bank when landing here.`}
-              {space.type === 'chance' && 'Draw the top Chance card and follow its instructions immediately.'}
+                'Jika mendarat di sini secara normal, kamu hanya berkunjung tanpa denda. Jika masuk Penjara, lempar dadu kembar dalam 3 giliran, bayar $50, atau pakai Kartu Bebas Penjara.'}
+              {space.type === 'free_parking' && 'Tempat beristirahat gratis — tidak ada denda, transaksi tetap berjalan seperti biasa.'}
+              {space.type === 'go_to_jail' && 'Langsung masuk ke Penjara. Jangan melewati GO, jangan terima $200.'}
+              {space.type === 'tax' && `Bayar pajak sebesar $${space.taxAmount} ke Bank saat berhenti di petak ini.`}
+              {space.type === 'chance' && 'Ambil kartu Kesempatan teratas dan jalankan instruksinya seketika.'}
               {space.type === 'community_chest' &&
-                'Draw the top Community Chest card and follow its instructions immediately.'}
+                'Ambil kartu Dana Umum teratas dan jalankan instruksinya seketika.'}
             </p>
           </div>
         )}

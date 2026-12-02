@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy } from 'lucide-react';
+import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy, BookOpen } from 'lucide-react';
 import { BOARD_SPACES } from '@shared/board';
 import { GameState } from '@shared/types';
 import { emitAction, leaveRoomSession, socket } from './socket';
@@ -10,6 +10,7 @@ import { Sidebar } from './components/Sidebar';
 import { TitleDeedModal } from './components/TitleDeedModal';
 import { AuctionModal } from './components/AuctionModal';
 import { TradeModal } from './components/TradeModal';
+import { RulesGuideModal } from './components/RulesGuideModal';
 
 const STORAGE_KEY = 'monopoly_session_v1';
 
@@ -18,6 +19,7 @@ export default function App() {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [selectedSpace, setSelectedSpace] = useState<number | null>(null);
   const [showTrade, setShowTrade] = useState(false);
+  const [showRules, setShowRules] = useState(false);
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -36,7 +38,6 @@ export default function App() {
     };
     socket.on('game:state', handleState);
 
-    // Attempt reconnect from sessionStorage if present
     const savedRaw = sessionStorage.getItem(STORAGE_KEY);
     if (savedRaw) {
       try {
@@ -101,21 +102,24 @@ export default function App() {
             <span className="pill">
               Room: <strong>{gameState.roomId}</strong> •{' '}
               {gameState.mode === 'short'
-                ? 'Short Game'
+                ? 'Permainan Singkat'
                 : gameState.mode === 'time_limit'
-                  ? 'Time Limit'
-                  : 'Standard'}
+                  ? 'Batas Waktu'
+                  : 'Standar'}
             </span>
           )}
         </div>
         <div className="topbar-meta">
+          <button className="btn btn-ghost btn-sm" onClick={() => setShowRules(true)}>
+            <BookOpen size={16} /> Peraturan
+          </button>
           <button className="btn btn-ghost btn-sm" onClick={toggleMute}>
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-            {muted ? 'Muted' : 'SFX On'}
+            {muted ? 'Bisu' : 'Suara Aktif'}
           </button>
           {gameState && (
             <button className="btn btn-ghost btn-sm" onClick={leaveSession}>
-              <LogOut size={16} /> Leave Room
+              <LogOut size={16} /> Keluar Room
             </button>
           )}
         </div>
@@ -141,8 +145,8 @@ export default function App() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <AlertTriangle size={20} />
             <div>
-              <strong>Debt Due: ${myDebt.amount}</strong> ({myDebt.reason}) — Your Cash: $
-              {myPlayer.cash}. Sell buildings, mortgage properties, or trade to raise funds!
+              <strong>Utang Jatuh Tempo: ${myDebt.amount}</strong> ({myDebt.reason}) — Uangmu: $
+              {myPlayer.cash}. Jual bangunan, gadai properti, atau lakukan Trade untuk melunasinya!
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -155,7 +159,7 @@ export default function App() {
                 )
               }
             >
-              Pay ${myDebt.amount}
+              Bayar ${myDebt.amount}
             </button>
             <button
               className="btn btn-ghost btn-sm"
@@ -166,7 +170,7 @@ export default function App() {
                 )
               }
             >
-              Declare Bankruptcy
+              Nyatakan Bangkrut
             </button>
           </div>
         </div>
@@ -198,6 +202,8 @@ export default function App() {
         </main>
       )}
 
+      {showRules && <RulesGuideModal onClose={() => setShowRules(false)} />}
+
       {gameState && selectedSpace !== null && (
         <TitleDeedModal
           spaceIndex={selectedSpace}
@@ -225,7 +231,7 @@ export default function App() {
         />
       )}
 
-      {/* Pending Mortgage Transfer Decision Modal (Rulebook p.6) */}
+      {/* Modal Pilihan Properti Tergadai */}
       {gameState && myMortgageTransfer && myPlayer && (
         <div className="modal-backdrop">
           <div className="modal-box">
@@ -235,11 +241,11 @@ export default function App() {
               const principal = space.mortgage ?? 0;
               return (
                 <>
-                  <h3 style={{ marginTop: 0 }}>Mortgaged Property Received</h3>
+                  <h3 style={{ marginTop: 0 }}>Properti Tergadai Diterima</h3>
                   <p style={{ color: '#cbd5e1' }}>
-                    You received <strong>{space.name}</strong> (mortgaged). You paid the 10%
-                    interest fee. Would you like to pay off the ${principal} mortgage principal now
-                    or keep it mortgaged?
+                    Kamu menerima <strong>{space.name}</strong> (status tergadai). Biaya bunga
+                    transfer 10% telah dibayar. Apakah kamu ingin melunasi pokok gadai sebesar $
+                    {principal} sekarang atau membiarkannya tetap digadai?
                   </p>
                   <div style={{ display: 'flex', gap: 10 }}>
                     <button
@@ -253,7 +259,7 @@ export default function App() {
                         }).catch((e) => showError(e.message))
                       }
                     >
-                      Pay ${principal} &amp; Unmortgage Now
+                      Bayar ${principal} &amp; Tebus Sekarang
                     </button>
                     <button
                       className="btn btn-ghost"
@@ -265,7 +271,7 @@ export default function App() {
                         }).catch((e) => showError(e.message))
                       }
                     >
-                      Keep Mortgaged
+                      Biarkan Tergadai
                     </button>
                   </div>
                 </>
@@ -275,13 +281,13 @@ export default function App() {
         </div>
       )}
 
-      {/* Game Over Standings Modal */}
+      {/* Modal Klasemen Akhir Permainan */}
       {gameState && gameState.phase === 'game_over' && gameState.standings && (
         <div className="modal-backdrop">
           <div className="modal-box" style={{ textAlign: 'center' }}>
             <Trophy size={44} color="#facc15" style={{ marginBottom: 8 }} />
             <h2 style={{ margin: '0 0 6px' }}>
-              {gameState.players.find((p) => p.id === gameState.winnerId)?.name ?? 'Winner'} Wins!
+              {gameState.players.find((p) => p.id === gameState.winnerId)?.name ?? 'Pemenang'} Menang!
             </h2>
             <p style={{ color: '#94a3b8', marginTop: 0 }}>{gameState.winReason}</p>
             <div style={{ display: 'grid', gap: 8, textAlign: 'left', margin: '16px 0' }}>
@@ -290,7 +296,7 @@ export default function App() {
                   <div>
                     <strong>#{i + 1} {s.name}</strong>
                     <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                      Cash: ${s.cash} • Properties: ${s.propertyValue} • Buildings: ${s.buildingsValue}
+                      Tunai: ${s.cash} • Properti: ${s.propertyValue} • Bangunan: ${s.buildingsValue}
                     </div>
                   </div>
                   <strong style={{ color: '#4ade80' }}>${s.total}</strong>
@@ -298,7 +304,7 @@ export default function App() {
               ))}
             </div>
             <button className="btn btn-primary" onClick={leaveSession}>
-              Back to Lobby
+              Kembali ke Lobby
             </button>
           </div>
         </div>

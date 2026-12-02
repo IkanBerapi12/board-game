@@ -36,7 +36,7 @@ export interface ActionAck {
 
 const ROOM_PREFIX = 'monopoly-v1-';
 const HOST_BACKUP_KEY = 'monopoly_host_backup_v1';
-const BOT_NAMES = ['Bot Baron', 'Bot Penny', 'Bot Tycoon', 'Bot Duke', 'Bot Mogul', 'Bot Mint', 'Bot Vault'];
+const BOT_NAMES = ['Bot Juragan', 'Bot Sultan', 'Bot Taipan', 'Bot Bos', 'Bot Cuan', 'Bot Mint', 'Bot Brankas'];
 
 const ICE_CONFIG: RTCConfiguration = {
   iceServers: [
@@ -231,7 +231,7 @@ class PeerTransport {
 
     switch (event) {
       case 'room:add_bot': {
-        if (state.hostId !== playerId) throw new Error('Only host can add bots');
+        if (state.hostId !== playerId) throw new Error('Hanya host yang bisa menambah bot');
         const botId = `bot_${Math.random().toString(36).slice(2, 8)}`;
         const usedNames = new Set(state.players.map((p) => p.name));
         const botName =
@@ -242,7 +242,7 @@ class PeerTransport {
       case 'room:remove_player': {
         const targetId = String(payload.targetPlayerId ?? '');
         if (playerId !== state.hostId && playerId !== targetId) {
-          throw new Error('Only host can remove other players');
+          throw new Error('Hanya host yang bisa mengeluarkan pemain lain');
         }
         removePlayerFromLobby(state, targetId);
         break;
@@ -439,7 +439,7 @@ class PeerTransport {
 
       const timeout = window.setTimeout(() => {
         this.destroy();
-        reject(new Error('Timed out connecting to PeerJS cloud. Please try again.'));
+        reject(new Error('Waktu koneksi ke server PeerJS habis. Silakan coba lagi.'));
       }, 15000);
 
       peer.on('open', () => {
@@ -533,7 +533,7 @@ class PeerTransport {
     const roomId = String(payload.roomId ?? '')
       .trim()
       .toUpperCase();
-    if (!roomId) return Promise.reject(new Error('Room code is required'));
+    if (!roomId) return Promise.reject(new Error('Kode room wajib diisi'));
 
     if (event === 'room:rejoin') {
       try {
@@ -559,7 +559,7 @@ class PeerTransport {
 
       const connectTimeout = window.setTimeout(() => {
         this.destroy();
-        reject(new Error(`Could not find room "${roomId}". Make sure the host is online.`));
+        reject(new Error(`Room "${roomId}" tidak ditemukan. Pastikan host sedang online.`));
       }, 15000);
 
       peer.on('open', () => {

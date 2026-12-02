@@ -54,15 +54,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <div className="sidebar">
-      {/* Bank Supply & Mode Info */}
+      {/* Stok Bangunan Bank & Timer */}
       <div className="panel-card" style={{ padding: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <span className="pill" title="Remaining Houses in Bank">
-              <Home size={14} color="#4ade80" /> Houses: {gameState.bankHouses}/32
+            <span className="pill" title="Sisa Rumah di Bank">
+              <Home size={14} color="#4ade80" /> Rumah: {gameState.bankHouses}/32
             </span>
-            <span className="pill" title="Remaining Hotels in Bank">
-              <Building2 size={14} color="#f87171" /> Hotels: {gameState.bankHotels}/12
+            <span className="pill" title="Sisa Hotel di Bank">
+              <Building2 size={14} color="#f87171" /> Hotel: {gameState.bankHotels}/12
             </span>
           </div>
           {remainingMs !== null && (
@@ -73,23 +73,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Pending Trades */}
+      {/* Penawaran Trade Tertunda */}
       {(myIncomingTrades.length > 0 || myOutgoingTrades.length > 0) && (
         <div className="panel-card" style={{ padding: 14, borderColor: '#a855f7' }}>
-          <h3 style={{ margin: '0 0 10px', fontSize: '0.95rem' }}>Pending Trade Offers</h3>
+          <h3 style={{ margin: '0 0 10px', fontSize: '0.95rem' }}>Penawaran Trade</h3>
           {myIncomingTrades.map((t) => {
             const from = gameState.players.find((p) => p.id === t.fromPlayerId);
             return (
               <div key={t.id} className="panel-card" style={{ background: '#0e172a', padding: 10, marginBottom: 8 }}>
                 <div style={{ fontSize: '0.83rem', marginBottom: 6 }}>
-                  <strong>{from?.name}</strong> offers: ${t.offerCash}
-                  {t.offerJailCards > 0 && ` + ${t.offerJailCards} Jail Card`}
+                  <strong>{from?.name}</strong> menawarkan: ${t.offerCash}
+                  {t.offerJailCards > 0 && ` + ${t.offerJailCards} Kartu Bebas Penjara`}
                   {t.offerPropertyIndices.length > 0 &&
                     ` + ${t.offerPropertyIndices.map((i) => BOARD_SPACES[i].name).join(', ')}`}
                 </div>
                 <div style={{ fontSize: '0.83rem', marginBottom: 8, color: '#cbd5e1' }}>
-                  For your: ${t.requestCash}
-                  {t.requestJailCards > 0 && ` + ${t.requestJailCards} Jail Card`}
+                  Untuk ditukar dengan: ${t.requestCash}
+                  {t.requestJailCards > 0 && ` + ${t.requestJailCards} Kartu Bebas Penjara`}
                   {t.requestPropertyIndices.length > 0 &&
                     ` + ${t.requestPropertyIndices.map((i) => BOARD_SPACES[i].name).join(', ')}`}
                 </div>
@@ -104,7 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }).catch((e) => onError(e.message))
                     }
                   >
-                    Accept
+                    Terima
                   </button>
                   <button
                     className="btn btn-danger btn-sm"
@@ -116,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       }).catch((e) => onError(e.message))
                     }
                   >
-                    Decline
+                    Tolak
                   </button>
                 </div>
               </div>
@@ -126,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             const to = gameState.players.find((p) => p.id === t.toPlayerId);
             return (
               <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginBottom: 4 }}>
-                <span>Waiting on {to?.name}...</span>
+                <span>Menunggu jawaban {to?.name}...</span>
                 <button
                   className="btn btn-ghost btn-sm"
                   onClick={() =>
@@ -137,7 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }).catch((e) => onError(e.message))
                   }
                 >
-                  Cancel
+                  Batalkan
                 </button>
               </div>
             );
@@ -145,11 +145,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      {/* Players */}
+      {/* Daftar Pemain */}
       <div className="panel-card" style={{ padding: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <h3 style={{ margin: 0, fontSize: '0.98rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Users size={16} /> Players
+            <Users size={16} /> Pemain
           </h3>
           {myPlayerId &&
             !gameState.players.find((p) => p.id === myPlayerId)?.bankrupt &&
@@ -191,13 +191,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </span>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.86rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {p.name} {p.id === myPlayerId ? '(You)' : ''}
+                    {p.name} {p.id === myPlayerId ? '(Kamu)' : ''}
                     {p.inJail && ' 🔒'}
                     {p.bankrupt && ' 💀'}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                    Net: ${net} • {ownedProps.length} deeds
-                    {p.getOutOfJailCards.length > 0 && ` • ${p.getOutOfJailCards.length} GOOJF`}
+                    Aset: ${net} • {ownedProps.length} properti
+                    {p.getOutOfJailCards.length > 0 && ` • ${p.getOutOfJailCards.length} Kartu Bebas`}
                   </div>
                   {ownedProps.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginTop: 3 }}>
@@ -237,11 +237,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </div>
 
-      {/* My Properties Quick Access */}
+      {/* Akses Cepat Properti Saya */}
       {myProperties.length > 0 && (
         <div className="panel-card" style={{ padding: 14 }}>
           <h3 style={{ margin: '0 0 8px', fontSize: '0.94rem' }}>
-            Your Properties ({myProperties.length}) — click to build/mortgage
+            Propertimu ({myProperties.length}) — klik untuk bangun/gadai
           </h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {myProperties.map((p) => {
@@ -256,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 >
                   {sp.name}
                   {p.houses === 5 ? ' 🏨' : p.houses > 0 ? ` 🏠×${p.houses}` : ''}
-                  {p.mortgaged ? ' (M)' : ''}
+                  {p.mortgaged ? ' (Gadai)' : ''}
                 </button>
               );
             })}
@@ -264,10 +264,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      {/* Event Log */}
+      {/* Log Permainan */}
       <div className="panel-card" style={{ padding: 14 }}>
         <h3 style={{ margin: '0 0 8px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ScrollText size={16} /> Game Log
+          <ScrollText size={16} /> Log Permainan
         </h3>
         <div className="log-list">
           {gameState.logs.map((entry) => (

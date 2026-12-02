@@ -27,7 +27,7 @@ function getGridPlacement(index: number): {
   return { gridRow: index - 29, gridColumn: 11, side: 'right' };
 }
 
-function renderSpaceIcon(type: string, name: string): string {
+function renderSpaceIcon(type: string, index: number): string {
   switch (type) {
     case 'go':
       return '⬅️';
@@ -44,7 +44,7 @@ function renderSpaceIcon(type: string, name: string): string {
     case 'railroad':
       return '🚂';
     case 'utility':
-      return name.includes('Electric') ? '💡' : '🚰';
+      return index === 12 ? '💡' : '🚰';
     case 'tax':
       return '💸';
     default:
@@ -91,7 +91,7 @@ export const Board: React.FC<BoardProps> = ({
       }
       existing.target = p.position;
 
-      // Sent directly to Jail -> drop straight into Jail without walking past GO
+      // Langsung masuk penjara tanpa berjalan melewati GO
       if (p.inJail && p.position === JAIL_INDEX) {
         existing.current = JAIL_INDEX;
         setDisplayPositions((prev) => ({ ...prev, [p.id]: JAIL_INDEX }));
@@ -169,7 +169,7 @@ export const Board: React.FC<BoardProps> = ({
         );
         const hasSteppingHere = playersHere.some((p) => steppingIds[p.id]);
         const isCorner = placement.side === 'corner';
-        const icon = renderSpaceIcon(space.type, space.name);
+        const icon = renderSpaceIcon(space.type, space.index);
 
         return (
           <div
@@ -191,7 +191,7 @@ export const Board: React.FC<BoardProps> = ({
               >
                 {prop && prop.houses > 0 && prop.houses < 5 &&
                   Array.from({ length: prop.houses }).map((_, idx) => (
-                    <span key={idx} className="house-pip" title="House" />
+                    <span key={idx} className="house-pip" title="Rumah" />
                   ))}
                 {prop && prop.houses === 5 && (
                   <span className="hotel-pip" title="Hotel" />
@@ -222,7 +222,7 @@ export const Board: React.FC<BoardProps> = ({
               <span
                 className="owner-dot"
                 style={{ backgroundColor: owner.color }}
-                title={`Owned by ${owner.name}${prop?.mortgaged ? ' (Mortgaged)' : ''}`}
+                title={`Milik ${owner.name}${prop?.mortgaged ? ' (Digadai)' : ''}`}
               />
             )}
 
@@ -238,7 +238,7 @@ export const Board: React.FC<BoardProps> = ({
                         currentPlayer?.id === p.id ? 'active-turn' : ''
                       } ${isStepping ? 'stepping' : ''}`}
                       style={{ backgroundColor: p.color }}
-                      title={`${p.name}${p.inJail ? ' (In Jail)' : ''}`}
+                      title={`${p.name}${p.inJail ? ' (Di Penjara)' : ''}`}
                     >
                       {t?.emoji}
                     </div>
@@ -250,20 +250,20 @@ export const Board: React.FC<BoardProps> = ({
         );
       })}
 
-      {/* Center 9x9 Tabletop Area */}
+      {/* Tengah Papan 9x9 */}
       <div className="board-center">
         <div className="decks-row">
           <div className="deck-box deck-cc">
-            <div>COMMUNITY CHEST</div>
+            <div>DANA UMUM</div>
             <div style={{ fontSize: '0.68rem', opacity: 0.75, marginTop: 2 }}>
-              {gameState.communityChestDeck.length} cards
+              {gameState.communityChestDeck.length} kartu
             </div>
           </div>
           <div className="center-banner">MONOPOLY</div>
           <div className="deck-box deck-chance">
-            <div>CHANCE</div>
+            <div>KESEMPATAN</div>
             <div style={{ fontSize: '0.68rem', opacity: 0.75, marginTop: 2 }}>
-              {gameState.chanceDeck.length} cards
+              {gameState.chanceDeck.length} kartu
             </div>
           </div>
         </div>
@@ -271,12 +271,12 @@ export const Board: React.FC<BoardProps> = ({
         {gameState.lastCardDrawn && (
           <div className={`card-popup ${gameState.lastCardDrawn.card.deck}`}>
             <div style={{ fontWeight: 800, marginBottom: 2 }}>
-              {gameState.lastCardDrawn.card.deck === 'chance' ? 'CHANCE' : 'COMMUNITY CHEST'} —{' '}
+              {gameState.lastCardDrawn.card.deck === 'chance' ? 'KESEMPATAN' : 'DANA UMUM'} —{' '}
               {gameState.lastCardDrawn.card.title}
             </div>
             <div>{gameState.lastCardDrawn.card.description}</div>
             <div style={{ fontSize: '0.72rem', opacity: 0.75, marginTop: 2 }}>
-              Drawn by {gameState.lastCardDrawn.playerName}
+              Diambil oleh {gameState.lastCardDrawn.playerName}
             </div>
           </div>
         )}
@@ -291,7 +291,7 @@ export const Board: React.FC<BoardProps> = ({
 
           {gameState.phase === 'game_over' ? (
             <div>
-              <h3 style={{ margin: '0 0 6px', color: '#facc15' }}>🏆 Game Over!</h3>
+              <h3 style={{ margin: '0 0 6px', color: '#facc15' }}>🏆 Permainan Selesai!</h3>
               <p style={{ margin: 0, fontSize: '0.9rem' }}>{gameState.winReason}</p>
             </div>
           ) : (
@@ -299,11 +299,11 @@ export const Board: React.FC<BoardProps> = ({
               <div style={{ fontSize: '0.88rem', fontWeight: 700, marginBottom: 10 }}>
                 {currentPlayer ? (
                   <>
-                    <span style={{ color: '#facc15' }}>{currentPlayer.name}</span>&apos;s Turn
-                    {currentPlayer.inJail ? ' (In Jail)' : ''}
+                    Giliran <span style={{ color: '#facc15' }}>{currentPlayer.name}</span>
+                    {currentPlayer.inJail ? ' (Di Penjara)' : ''}
                   </>
                 ) : (
-                  'Game Active'
+                  'Permainan Berlangsung'
                 )}
               </div>
 
@@ -313,7 +313,7 @@ export const Board: React.FC<BoardProps> = ({
                     className="btn btn-primary"
                     onClick={() => runAction('game:roll', () => sfx.dice())}
                   >
-                    <Dices size={17} /> {myPlayer?.inJail ? 'Roll for Doubles' : 'Roll Dice'}
+                    <Dices size={17} /> {myPlayer?.inJail ? 'Lempar Dadu Kembar' : 'Lempar Dadu'}
                   </button>
                   {myPlayer?.inJail && (
                     <>
@@ -322,14 +322,14 @@ export const Board: React.FC<BoardProps> = ({
                         disabled={myPlayer.cash < 50}
                         onClick={() => runAction('game:pay_jail_fine', () => sfx.cash())}
                       >
-                        <Coins size={16} /> Pay $50 Bail
+                        <Coins size={16} /> Bayar Denda $50
                       </button>
                       {myPlayer.getOutOfJailCards.length > 0 && (
                         <button
                           className="btn btn-success"
                           onClick={() => runAction('game:use_jail_card', () => sfx.card())}
                         >
-                          <KeyRound size={16} /> Use Jail Free Card
+                          <KeyRound size={16} /> Pakai Kartu Bebas Penjara
                         </button>
                       )}
                     </>
@@ -342,14 +342,14 @@ export const Board: React.FC<BoardProps> = ({
                   className="btn btn-warning"
                   onClick={() => runAction('game:roll', () => sfx.dice())}
                 >
-                  <Dices size={17} /> Roll Dice (Pay 10× for Utility Card)
+                  <Dices size={17} /> Lempar Dadu (Bayar 10× Kartu Utilitas)
                 </button>
               )}
 
               {isMyTurn && gameState.phase === 'buy_decision' && landedSpace && (
                 <div>
                   <div style={{ fontSize: '0.84rem', marginBottom: 8 }}>
-                    Landed on <strong>{landedSpace.name}</strong> (${landedSpace.price})
+                    Berhenti di <strong>{landedSpace.name}</strong> (${landedSpace.price})
                   </div>
                   <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
                     <button
@@ -357,13 +357,13 @@ export const Board: React.FC<BoardProps> = ({
                       disabled={(myPlayer?.cash ?? 0) < (landedSpace.price ?? 0)}
                       onClick={() => runAction('game:buy', () => sfx.cash())}
                     >
-                      <ShoppingBag size={16} /> Buy (${landedSpace.price})
+                      <ShoppingBag size={16} /> Beli (${landedSpace.price})
                     </button>
                     <button
                       className="btn btn-danger"
                       onClick={() => runAction('game:decline')}
                     >
-                      <Gavel size={16} /> Decline (Auction)
+                      <Gavel size={16} /> Tolak (Lelang)
                     </button>
                   </div>
                 </div>
@@ -376,14 +376,14 @@ export const Board: React.FC<BoardProps> = ({
                 >
                   <ArrowRight size={16} />{' '}
                   {gameState.turnEndNextAction === 'roll_again' && !myPlayer?.inJail
-                    ? 'Roll Again (Doubles!)'
-                    : 'End Turn'}
+                    ? 'Lempar Lagi (Kembar!)'
+                    : 'Akhiri Giliran'}
                 </button>
               )}
 
               {!isMyTurn && gameState.phase !== 'auction' && gameState.phase !== 'debt_resolution' && (
                 <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
-                  Waiting for {currentPlayer?.name}...
+                  Menunggu {currentPlayer?.name}...
                 </div>
               )}
             </>

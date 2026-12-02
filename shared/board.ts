@@ -21,29 +21,29 @@ export const COLOR_GROUP_HEX: Record<ColorGroup, string> = {
 };
 
 export const COLOR_GROUP_LABELS: Record<ColorGroup, string> = {
-  brown: 'Brown',
-  light_blue: 'Light Blue',
-  pink: 'Pink',
-  orange: 'Orange',
-  red: 'Red',
-  yellow: 'Yellow',
-  green: 'Green',
-  dark_blue: 'Dark Blue',
+  brown: 'Cokelat',
+  light_blue: 'Biru Muda',
+  pink: 'Merah Muda',
+  orange: 'Oranye',
+  red: 'Merah',
+  yellow: 'Kuning',
+  green: 'Hijau',
+  dark_blue: 'Biru Tua',
 };
 
 export const TOKENS: TokenInfo[] = [
-  { id: 'car', name: 'Race Car', emoji: '🏎️', color: '#E11D48' },
-  { id: 'hat', name: 'Top Hat', emoji: '🎩', color: '#2563EB' },
-  { id: 'ship', name: 'Battleship', emoji: '🚢', color: '#059669' },
-  { id: 'dog', name: 'Scottie Dog', emoji: '🐕', color: '#D97706' },
-  { id: 'boot', name: 'Old Boot', emoji: '🥾', color: '#7C3AED' },
-  { id: 'thimble', name: 'Thimble', emoji: '🪡', color: '#0891B2' },
-  { id: 'wheelbarrow', name: 'Wheelbarrow', emoji: '🛒', color: '#DB2777' },
-  { id: 'cat', name: 'Lucky Cat', emoji: '🐈', color: '#65A30D' },
+  { id: 'car', name: 'Mobil Balap', emoji: '🏎️', color: '#E11D48' },
+  { id: 'hat', name: 'Topi Tinggi', emoji: '🎩', color: '#2563EB' },
+  { id: 'ship', name: 'Kapal Perang', emoji: '🚢', color: '#059669' },
+  { id: 'dog', name: 'Anjing', emoji: '🐕', color: '#D97706' },
+  { id: 'boot', name: 'Sepatu Bot', emoji: '🥾', color: '#7C3AED' },
+  { id: 'thimble', name: 'Bidal', emoji: '🪡', color: '#0891B2' },
+  { id: 'wheelbarrow', name: 'Gerobak', emoji: '🛒', color: '#DB2777' },
+  { id: 'cat', name: 'Kucing', emoji: '🐈', color: '#65A30D' },
 ];
 
 export const BOARD_SPACES: BoardSpace[] = [
-  { index: 0, name: 'GO', type: 'go' },
+  { index: 0, name: 'GO (Mulai)', type: 'go' },
   {
     index: 1,
     name: 'Mediterranean Avenue',
@@ -54,7 +54,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [2, 10, 30, 90, 160, 250],
     mortgage: 30,
   },
-  { index: 2, name: 'Community Chest', type: 'community_chest' },
+  { index: 2, name: 'Dana Umum', type: 'community_chest' },
   {
     index: 3,
     name: 'Baltic Avenue',
@@ -65,7 +65,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [4, 20, 60, 180, 320, 450],
     mortgage: 30,
   },
-  { index: 4, name: 'Income Tax', type: 'tax', taxAmount: 200 },
+  { index: 4, name: 'Pajak Penghasilan', type: 'tax', taxAmount: 200 },
   {
     index: 5,
     name: 'Reading Railroad',
@@ -84,7 +84,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [6, 30, 90, 270, 400, 550],
     mortgage: 50,
   },
-  { index: 7, name: 'Chance', type: 'chance' },
+  { index: 7, name: 'Kesempatan', type: 'chance' },
   {
     index: 8,
     name: 'Vermont Avenue',
@@ -105,7 +105,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [8, 40, 100, 300, 450, 600],
     mortgage: 60,
   },
-  { index: 10, name: 'Jail / Just Visiting', type: 'jail' },
+  { index: 10, name: 'Penjara / Berkunjung', type: 'jail' },
   {
     index: 11,
     name: 'St. Charles Place',
@@ -161,7 +161,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [14, 70, 200, 550, 750, 950],
     mortgage: 90,
   },
-  { index: 17, name: 'Community Chest', type: 'community_chest' },
+  { index: 17, name: 'Dana Umum', type: 'community_chest' },
   {
     index: 18,
     name: 'Tennessee Avenue',
@@ -182,7 +182,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [16, 80, 220, 600, 800, 1000],
     mortgage: 100,
   },
-  { index: 20, name: 'Free Parking', type: 'free_parking' },
+  { index: 20, name: 'Parkir Gratis', type: 'free_parking' },
   {
     index: 21,
     name: 'Kentucky Avenue',
@@ -193,7 +193,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [18, 90, 250, 700, 875, 1050],
     mortgage: 110,
   },
-  { index: 22, name: 'Chance', type: 'chance' },
+  { index: 22, name: 'Kesempatan', type: 'chance' },
   {
     index: 23,
     name: 'Indiana Avenue',
@@ -259,7 +259,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [24, 120, 360, 850, 1025, 1200],
     mortgage: 140,
   },
-  { index: 30, name: 'Go To Jail', type: 'go_to_jail' },
+  { index: 30, name: 'Masuk Penjara', type: 'go_to_jail' },
   {
     index: 31,
     name: 'Pacific Avenue',
@@ -280,7 +280,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [26, 130, 390, 900, 1100, 1275],
     mortgage: 150,
   },
-  { index: 33, name: 'Community Chest', type: 'community_chest' },
+  { index: 33, name: 'Dana Umum', type: 'community_chest' },
   {
     index: 34,
     name: 'Pennsylvania Avenue',
@@ -299,7 +299,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     railroadRents: [25, 50, 100, 200],
     mortgage: 100,
   },
-  { index: 36, name: 'Chance', type: 'chance' },
+  { index: 36, name: 'Kesempatan', type: 'chance' },
   {
     index: 37,
     name: 'Park Place',
@@ -310,7 +310,7 @@ export const BOARD_SPACES: BoardSpace[] = [
     rents: [35, 175, 500, 1100, 1300, 1500],
     mortgage: 175,
   },
-  { index: 38, name: 'Luxury Tax', type: 'tax', taxAmount: 100 },
+  { index: 38, name: 'Pajak Barang Mewah', type: 'tax', taxAmount: 100 },
   {
     index: 39,
     name: 'Boardwalk',

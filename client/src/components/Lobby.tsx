@@ -29,7 +29,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return onError('Enter your name first');
+    if (!name.trim()) return onError('Masukkan namamu terlebih dahulu');
     setBusy(true);
     try {
       const res = await emitAction<{
@@ -45,7 +45,7 @@ export const Lobby: React.FC<LobbyProps> = ({
       });
       onSessionReady(res.roomId, res.playerId, res.state);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to create room');
+      onError(err instanceof Error ? err.message : 'Gagal membuat room');
     } finally {
       setBusy(false);
     }
@@ -53,8 +53,8 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return onError('Enter your name first');
-    if (!joinCode.trim()) return onError('Enter a room code');
+    if (!name.trim()) return onError('Masukkan namamu terlebih dahulu');
+    if (!joinCode.trim()) return onError('Masukkan kode room');
     setBusy(true);
     try {
       const res = await emitAction<{
@@ -69,7 +69,7 @@ export const Lobby: React.FC<LobbyProps> = ({
       });
       onSessionReady(res.roomId, res.playerId, res.state);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to join room');
+      onError(err instanceof Error ? err.message : 'Gagal bergabung ke room');
     } finally {
       setBusy(false);
     }
@@ -77,7 +77,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
   const copyInvite = () => {
     if (!gameState) return;
-    const url = `${window.location.origin}?room=${gameState.roomId}`;
+    const url = `${window.location.origin}${window.location.pathname}?room=${gameState.roomId}`;
     navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
@@ -91,14 +91,17 @@ export const Lobby: React.FC<LobbyProps> = ({
         <div className="panel-card" style={{ maxWidth: 680, margin: '0 auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
-              <h2 style={{ margin: 0 }}>Room Code: <span style={{ color: '#38bdf8', letterSpacing: 2 }}>{gameState.roomId}</span></h2>
+              <h2 style={{ margin: 0 }}>
+                Kode Room:{' '}
+                <span style={{ color: '#38bdf8', letterSpacing: 2 }}>{gameState.roomId}</span>
+              </h2>
               <p style={{ margin: '4px 0 0', color: '#94a3b8', fontSize: '0.88rem' }}>
-                Share this code or invite link so friends can join on any browser.
+                Bagikan kode atau link undangan ini agar teman bisa bergabung lewat browser.
               </p>
             </div>
             <button className="btn btn-ghost" onClick={copyInvite}>
               {copied ? <Check size={16} /> : <Copy size={16} />}
-              {copied ? 'Link Copied!' : 'Copy Invite Link'}
+              {copied ? 'Link Disalin!' : 'Salin Link Undangan'}
             </button>
           </div>
 
@@ -106,7 +109,7 @@ export const Lobby: React.FC<LobbyProps> = ({
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Users size={18} /> Players ({gameState.players.length}/8)
+              <Users size={18} /> Pemain ({gameState.players.length}/8)
             </h3>
             {isHost && (
               <button
@@ -114,7 +117,7 @@ export const Lobby: React.FC<LobbyProps> = ({
                 disabled={gameState.players.length >= 8}
                 onClick={() => emitAction('room:add_bot', { roomId: gameState.roomId }).catch((e) => onError(e.message))}
               >
-                <Bot size={15} /> Add AI Bot
+                <Bot size={15} /> Tambah AI Bot
               </button>
             )}
           </div>
@@ -141,10 +144,10 @@ export const Lobby: React.FC<LobbyProps> = ({
                     </span>
                     <div>
                       <div style={{ fontWeight: 700 }}>
-                        {p.name} {p.id === playerId && <span style={{ color: '#38bdf8' }}>(You)</span>}
+                        {p.name} {p.id === playerId && <span style={{ color: '#38bdf8' }}>(Kamu)</span>}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-                        {token?.name} • {p.id === gameState.hostId ? 'Host' : p.isBot ? 'AI Bot' : 'Player'}
+                        {token?.name} • {p.id === gameState.hostId ? 'Host' : p.isBot ? 'AI Bot' : 'Pemain'}
                       </div>
                     </div>
                   </div>
@@ -167,7 +170,7 @@ export const Lobby: React.FC<LobbyProps> = ({
           </div>
 
           <div className="form-group">
-            <label>Game Ruleset</label>
+            <label>Mode Peraturan Permainan</label>
             <select
               className="select"
               disabled={!isHost}
@@ -180,15 +183,15 @@ export const Lobby: React.FC<LobbyProps> = ({
                 }).catch((err) => onError(err.message))
               }
             >
-              <option value="standard">Standard Monopoly (Last player standing wins)</option>
-              <option value="short">Short Game (2 deeds dealt at start, 3 houses/hotel, ends on 2nd bankruptcy)</option>
-              <option value="time_limit">Time Limit Game (2 deeds dealt at start, richest player at timer end wins)</option>
+              <option value="standard">Standar Klasik (Pemain terakhir bertahan menang)</option>
+              <option value="short">Permainan Singkat (2 properti awal, 3 rumah/hotel, berakhir saat bangkrut ke-2)</option>
+              <option value="time_limit">Batas Waktu (2 properti awal, pemain terkaya saat waktu habis menang)</option>
             </select>
           </div>
 
           {gameState.mode === 'time_limit' && (
             <div className="form-group">
-              <label>Time Limit (Minutes)</label>
+              <label>Durasi Waktu (Menit)</label>
               <input
                 type="number"
                 className="input"
@@ -216,11 +219,11 @@ export const Lobby: React.FC<LobbyProps> = ({
                 emitAction('game:start', { roomId: gameState.roomId }).catch((e) => onError(e.message))
               }
             >
-              <Play size={18} /> Start Game ({gameState.players.length}/8 Players)
+              <Play size={18} /> Mulai Permainan ({gameState.players.length}/8 Pemain)
             </button>
           ) : (
             <p style={{ textAlign: 'center', color: '#94a3b8', margin: 0 }}>
-              Waiting for the host to start the game...
+              Menunggu host memulai permainan...
             </p>
           )}
         </div>
@@ -234,18 +237,18 @@ export const Lobby: React.FC<LobbyProps> = ({
         <div className="brand-logo" style={{ display: 'inline-block', fontSize: '2rem', marginBottom: 10 }}>
           MONOPOLY
         </div>
-        <h1>Multiplayer Property Trading Game</h1>
+        <h1>Game Papan Jual-Beli Properti Multiplayer</h1>
         <p style={{ color: '#94a3b8', maxWidth: 640, margin: '0 auto' }}>
-          Play classic 2–8 player Monopoly online with live auctions, trading, mortgages, 32 houses &amp; 12 hotels, Chance &amp; Community Chest decks, and optional AI bots.
+          Main Monopoly klasik 2–8 pemain secara online dengan lelang terbuka, trade antar pemain, sistem gadai, 32 rumah &amp; 12 hotel, kartu Kesempatan &amp; Dana Umum, serta AI bot opsional.
         </p>
       </div>
 
       <div className="panel-card" style={{ marginBottom: 20 }}>
         <div className="form-group">
-          <label>Your Player Name</label>
+          <label>Nama Pemain</label>
           <input
             className="input"
-            placeholder="e.g. Alex"
+            placeholder="cth. Alex"
             maxLength={24}
             value={name}
             onChange={(e) => setName(e.target.value)}
@@ -253,7 +256,7 @@ export const Lobby: React.FC<LobbyProps> = ({
         </div>
 
         <div className="form-group" style={{ marginBottom: 0 }}>
-          <label>Choose Your Playing Token</label>
+          <label>Pilih Bidakmu</label>
           <div className="token-grid">
             {TOKENS.map((t) => (
               <button
@@ -272,22 +275,22 @@ export const Lobby: React.FC<LobbyProps> = ({
 
       <div className="lobby-grid">
         <form className="panel-card" onSubmit={handleCreate}>
-          <h2>Create New Room</h2>
+          <h2>Buat Room Baru</h2>
           <div className="form-group">
-            <label>Game Mode</label>
+            <label>Mode Permainan</label>
             <select
               className="select"
               value={mode}
               onChange={(e) => setMode(e.target.value as GameMode)}
             >
-              <option value="standard">Standard Rules (Classic)</option>
-              <option value="short">Short Game (Fast Rules)</option>
-              <option value="time_limit">Time Limit Game</option>
+              <option value="standard">Aturan Standar (Klasik)</option>
+              <option value="short">Permainan Singkat (Cepat)</option>
+              <option value="time_limit">Mode Batas Waktu</option>
             </select>
           </div>
           {mode === 'time_limit' && (
             <div className="form-group">
-              <label>Duration (minutes)</label>
+              <label>Durasi (menit)</label>
               <input
                 type="number"
                 className="input"
@@ -299,24 +302,24 @@ export const Lobby: React.FC<LobbyProps> = ({
             </div>
           )}
           <button className="btn btn-primary" type="submit" disabled={busy} style={{ width: '100%' }}>
-            Create Room &amp; Get Code
+            Buat Room &amp; Dapatkan Kode
           </button>
         </form>
 
         <form className="panel-card" onSubmit={handleJoin}>
-          <h2>Join Existing Room</h2>
+          <h2>Gabung ke Room</h2>
           <div className="form-group">
-            <label>Room Code</label>
+            <label>Kode Room</label>
             <input
               className="input"
-              placeholder="e.g. AB12C"
+              placeholder="cth. AB12C"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               style={{ textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700 }}
             />
           </div>
           <button className="btn btn-success" type="submit" disabled={busy} style={{ width: '100%' }}>
-            Join Room
+            Gabung Room
           </button>
         </form>
       </div>

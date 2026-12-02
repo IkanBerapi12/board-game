@@ -172,7 +172,7 @@ test('Even building, hotel exchange, and bank shortage rules', () => {
 
   buildHouse(state, p1.id, 1);
   // Cannot build 2nd house on Mediterranean until Baltic has 1
-  assert.throws(() => buildHouse(state, p1.id, 1), /evenly/i);
+  assert.throws(() => buildHouse(state, p1.id, 1), /merata/i);
 
   buildHouse(state, p1.id, 3);
   assert.equal(state.bankHouses, 30);
@@ -194,7 +194,7 @@ test('Even building, hotel exchange, and bank shortage rules', () => {
 
   // Simulate bank house shortage: cannot downgrade hotel if bankHouses < 4
   state.bankHouses = 2;
-  assert.throws(() => sellHouse(state, p1.id, 1), /not enough houses/i);
+  assert.throws(() => sellHouse(state, p1.id, 1), /rumah di bank tidak cukup/i);
 
   // Selling all group buildings works even during house shortage
   const cashBefore = p1.cash;

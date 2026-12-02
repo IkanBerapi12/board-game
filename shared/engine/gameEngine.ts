@@ -129,21 +129,21 @@ export function addPlayer(
   isBot = false
 ): PlayerState {
   if (state.phase !== 'lobby') {
-    throw new Error('Cannot join after game has started');
+    throw new Error('Tidak dapat bergabung setelah permainan dimulai');
   }
   if (state.players.length >= 8) {
-    throw new Error('Room is full (maximum 8 players)');
+    throw new Error('Room penuh (maksimal 8 pemain)');
   }
   const trimmed = name.trim();
   if (!trimmed) {
-    throw new Error('Player name is required');
+    throw new Error('Nama pemain wajib diisi');
   }
 
   const usedTokens = new Set(state.players.map((p) => p.token));
   let chosenToken = token;
   if (!chosenToken || usedTokens.has(chosenToken)) {
     const available = TOKENS.find((t) => !usedTokens.has(t.id));
-    if (!available) throw new Error('No tokens available');
+    if (!available) throw new Error('Tidak ada bidak yang tersisa');
     chosenToken = available.id;
   }
   const tokenInfo = TOKENS.find((t) => t.id === chosenToken) ?? TOKENS[0];
@@ -165,18 +165,18 @@ export function addPlayer(
   };
 
   state.players.push(player);
-  addLog(state, 'info', `${player.name} (${tokenInfo.emoji} ${tokenInfo.name}) joined the room.`);
+  addLog(state, 'info', `${player.name} (${tokenInfo.emoji} ${tokenInfo.name}) bergabung ke room.`);
   return player;
 }
 
 export function removePlayerFromLobby(state: GameState, playerId: string): void {
   if (state.phase !== 'lobby') {
-    throw new Error('Can only remove players in lobby');
+    throw new Error('Hanya bisa menghapus pemain saat di lobby');
   }
   const idx = state.players.findIndex((p) => p.id === playerId);
   if (idx === -1) return;
   const [removed] = state.players.splice(idx, 1);
-  addLog(state, 'info', `${removed.name} left the room.`);
+  addLog(state, 'info', `${removed.name} keluar dari room.`);
   if (state.hostId === playerId && state.players.length > 0) {
     const nextHuman = state.players.find((p) => !p.isBot) ?? state.players[0];
     state.hostId = nextHuman.id;
@@ -189,8 +189,8 @@ export function setGameSettings(
   mode: GameMode,
   timeLimitMinutes?: number
 ): void {
-  if (state.phase !== 'lobby') throw new Error('Settings can only be changed in lobby');
-  if (state.hostId !== playerId) throw new Error('Only host can change settings');
+  if (state.phase !== 'lobby') throw new Error('Pengaturan hanya dapat diubah di lobby');
+  if (state.hostId !== playerId) throw new Error('Hanya host yang dapat mengubah pengaturan');
   state.mode = mode;
   if (timeLimitMinutes !== undefined) {
     state.timeLimitMinutes = Math.max(5, Math.min(180, Math.round(timeLimitMinutes)));
@@ -202,9 +202,9 @@ export function startGame(
   requesterId: string,
   rng: RngFn = Math.random
 ): void {
-  if (state.phase !== 'lobby') throw new Error('Game already started');
-  if (state.hostId !== requesterId) throw new Error('Only the host can start the game');
-  if (state.players.length < 2) throw new Error('At least 2 players are required');
+  if (state.phase !== 'lobby') throw new Error('Permainan sudah dimulai');
+  if (state.hostId !== requesterId) throw new Error('Hanya host yang dapat memulai permainan');
+  if (state.players.length < 2) throw new Error('Minimal 2 pemain untuk memulai');
 
   // Opening roll-off to decide first player (Rulebook p.2)
   const openingRolls = state.players.map((p, idx) => {
@@ -227,9 +227,9 @@ export function startGame(
   addLog(
     state,
     'roll',
-    `Opening roll-off: ${openingRolls
-      .map((r) => `${r.player.name} rolled ${r.total}`)
-      .join(', ')}. ${state.players[0].name} goes first!`
+    `Undian giliran awal: ${openingRolls
+      .map((r) => `${r.player.name} melempar ${r.total}`)
+      .join(', ')}. ${state.players[0].name} jalan duluan!`
   );
 
   // Short Game & Time Limit Game: deal 2 Title Deeds to each player & pay printed price (Rulebook p.7-8)
@@ -249,7 +249,7 @@ export function startGame(
         addLog(
           state,
           'property',
-          `${player.name} was dealt ${space.name} and paid $${price} (${state.mode === 'short' ? 'Short Game' : 'Time Limit'} setup).`
+          `${player.name} mendapat ${space.name} dan membayar $${price} (setup ${state.mode === 'short' ? 'Permainan Singkat' : 'Batas Waktu'}).`
         );
       }
     }
@@ -258,11 +258,11 @@ export function startGame(
   state.startedAt = Date.now();
   if (state.mode === 'time_limit') {
     state.endsAt = state.startedAt + state.timeLimitMinutes * 60_000;
-    addLog(state, 'info', `Time Limit Game started (${state.timeLimitMinutes} minutes).`);
+    addLog(state, 'info', `Mode Batas Waktu dimulai (${state.timeLimitMinutes} menit).`);
   } else if (state.mode === 'short') {
-    addLog(state, 'info', 'Short Game started (3 houses per hotel; ends on 2nd bankruptcy).');
+    addLog(state, 'info', 'Mode Permainan Singkat dimulai (3 rumah untuk hotel; selesai pada bangkrut ke-2).');
   } else {
-    addLog(state, 'info', 'Standard Monopoly game started!');
+    addLog(state, 'info', 'Permainan Monopoly Standar dimulai!');
   }
 
   state.phase = 'roll';
@@ -274,7 +274,7 @@ export function getActivePlayers(state: GameState): PlayerState[] {
 
 export function getPlayer(state: GameState, playerId: string): PlayerState {
   const p = state.players.find((pl) => pl.id === playerId);
-  if (!p) throw new Error('Player not found');
+  if (!p) throw new Error('Pemain tidak ditemukan');
   return p;
 }
 
@@ -393,7 +393,7 @@ export function checkTimeLimitEnd(state: GameState, now = Date.now()): boolean {
     state.phase !== 'game_over' &&
     state.phase !== 'lobby'
   ) {
-    endGameByNetWorth(state, 'Time limit expired! Richest player wins.');
+    endGameByNetWorth(state, 'Waktu habis! Pemain terkaya menang.');
     return true;
   }
   return false;
@@ -412,7 +412,7 @@ function endGameByNetWorth(state: GameState, reason: string): void {
     addLog(
       state,
       'alert',
-      `GAME OVER — ${reason} ${standings[0].name} wins with $${standings[0].total} net worth!`
+      `PERMAINAN SELESAI — ${reason} ${standings[0].name} menang dengan total kekayaan $${standings[0].total}!`
     );
   }
 }
@@ -436,7 +436,7 @@ function movePlayerForward(
   player.position = rawNew % BOARD_SIZE;
   if (passedOrLandedGo) {
     player.cash += GO_SALARY;
-    addLog(state, 'money', `${player.name} passed/landed on GO and collected $${GO_SALARY}.`);
+    addLog(state, 'money', `${player.name} melewati/berhenti di GO dan menerima $${GO_SALARY}.`);
   }
   return passedOrLandedGo;
 }
@@ -452,7 +452,7 @@ function movePlayerToIndex(
   player.position = targetIndex;
   if (passedGo) {
     player.cash += GO_SALARY;
-    addLog(state, 'money', `${player.name} passed/landed on GO and collected $${GO_SALARY}.`);
+    addLog(state, 'money', `${player.name} melewati/berhenti di GO dan menerima $${GO_SALARY}.`);
   }
   return passedGo;
 }
@@ -477,13 +477,13 @@ function chargePlayer(
       for (const other of others) {
         other.cash += perPlayer;
       }
-      addLog(state, 'money', `${debtor.name} paid $${perPlayer} to each player (${reason}).`);
+      addLog(state, 'money', `${debtor.name} membayar $${perPlayer} ke setiap pemain (${reason}).`);
     } else if (creditorId) {
       const creditor = getPlayer(state, creditorId);
       creditor.cash += amount;
-      addLog(state, 'money', `${debtor.name} paid $${amount} to ${creditor.name} (${reason}).`);
+      addLog(state, 'money', `${debtor.name} membayar $${amount} kepada ${creditor.name} (${reason}).`);
     } else {
-      addLog(state, 'money', `${debtor.name} paid $${amount} to the Bank (${reason}).`);
+      addLog(state, 'money', `${debtor.name} membayar $${amount} ke Bank (${reason}).`);
     }
     state.phase = 'turn_end';
   } else {
@@ -498,7 +498,7 @@ function chargePlayer(
     addLog(
       state,
       'alert',
-      `${debtor.name} owes $${amount} (${reason}) and must raise $${amount - debtor.cash} or declare bankruptcy.`
+      `${debtor.name} berutang $${amount} (${reason}) dan harus mengumpulkan $${amount - debtor.cash} lagi atau menyatakan bangkrut.`
     );
   }
 }
@@ -509,7 +509,7 @@ function drawCard(
 ): GameCard {
   const deck = deckType === 'chance' ? state.chanceDeck : state.communityChestDeck;
   if (deck.length === 0) {
-    throw new Error(`Empty ${deckType} deck`);
+    throw new Error(`Dek ${deckType === 'chance' ? 'Kesempatan' : 'Dana Umum'} kosong`);
   }
   const card = deck.shift()!;
   if (card.action.kind !== 'get_out_of_jail_free') {
@@ -537,7 +537,7 @@ function resolveSpace(
 
     case 'go_to_jail': {
       sendToJail(state, player);
-      addLog(state, 'jail', `${player.name} landed on Go To Jail!`);
+      addLog(state, 'jail', `${player.name} masuk petak Masuk Penjara!`);
       state.phase = 'turn_end';
       return;
     }
@@ -557,7 +557,7 @@ function resolveSpace(
         return;
       }
       if (prop.ownerId === player.id) {
-        addLog(state, 'info', `${player.name} landed on their own property (${space.name}).`);
+        addLog(state, 'info', `${player.name} berhenti di properti miliknya sendiri (${space.name}).`);
         state.phase = 'turn_end';
         return;
       }
@@ -565,7 +565,7 @@ function resolveSpace(
         addLog(
           state,
           'info',
-          `${player.name} landed on ${space.name}, which is mortgaged (no rent due).`
+          `${player.name} berhenti di ${space.name} yang sedang digadai (bebas sewa).`
         );
         state.phase = 'turn_end';
         return;
@@ -577,7 +577,7 @@ function resolveSpace(
         diceTotal,
         options.railroadMultiplier ?? 1
       );
-      chargePlayer(state, player, owner.id, rent, `Rent at ${space.name}`);
+      chargePlayer(state, player, owner.id, rent, `Sewa di ${space.name}`);
       return;
     }
 
@@ -590,8 +590,8 @@ function resolveSpace(
         playerName: player.name,
         timestamp: Date.now(),
       };
-      const deckLabel = space.type === 'chance' ? 'Chance' : 'Community Chest';
-      addLog(state, 'card', `${player.name} drew ${deckLabel}: "${card.title}" — ${card.description}`);
+      const deckLabel = space.type === 'chance' ? 'Kesempatan' : 'Dana Umum';
+      addLog(state, 'card', `${player.name} mengambil kartu ${deckLabel}: "${card.title}" — ${card.description}`);
       executeCard(state, player, card, diceTotal, rng);
       return;
     }
@@ -619,7 +619,7 @@ function executeCard(
       addLog(
         state,
         'info',
-        `${player.name} moved back ${action.spaces} spaces to ${BOARD_SPACES[player.position].name}.`
+        `${player.name} mundur ${action.spaces} petak ke ${BOARD_SPACES[player.position].name}.`
       );
       resolveSpace(state, player, diceTotal, rng);
       return;
@@ -659,7 +659,7 @@ function executeCard(
         addLog(
           state,
           'info',
-          `${player.name} must roll the dice to pay 10x roll at ${targetSpace.name}.`
+          `${player.name} harus melempar dadu untuk membayar 10× angka dadu di ${targetSpace.name}.`
         );
       }
       return;
@@ -667,7 +667,7 @@ function executeCard(
 
     case 'go_to_jail': {
       sendToJail(state, player);
-      addLog(state, 'jail', `${player.name} was sent directly to Jail!`);
+      addLog(state, 'jail', `${player.name} langsung dikirim ke Penjara!`);
       state.phase = 'turn_end';
       return;
     }
@@ -681,7 +681,7 @@ function executeCard(
     case 'bank_delta': {
       if (action.amount >= 0) {
         player.cash += action.amount;
-        addLog(state, 'money', `${player.name} received $${action.amount} (${card.title}).`);
+        addLog(state, 'money', `${player.name} menerima $${action.amount} (${card.title}).`);
         state.phase = 'turn_end';
       } else {
         chargePlayer(state, player, null, -action.amount, card.title);
@@ -699,7 +699,7 @@ function executeCard(
       }
       const total = houses * action.perHouse + hotels * action.perHotel;
       if (total === 0) {
-        addLog(state, 'info', `${player.name} has no buildings to repair ($0).`);
+        addLog(state, 'info', `${player.name} tidak memiliki bangunan untuk diperbaiki ($0).`);
         state.phase = 'turn_end';
       } else {
         chargePlayer(
@@ -707,7 +707,7 @@ function executeCard(
           player,
           null,
           total,
-          `${card.title} (${houses} houses, ${hotels} hotels)`
+          `${card.title} (${houses} rumah, ${hotels} hotel)`
         );
       }
       return;
@@ -726,7 +726,7 @@ function executeCard(
         addLog(
           state,
           'money',
-          `${player.name} collected $${collected} ($${action.amount} from each player) for ${card.title}.`
+          `${player.name} mengumpulkan $${collected} ($${action.amount} dari tiap pemain) untuk ${card.title}.`
         );
         state.phase = 'turn_end';
       } else {
@@ -740,24 +740,24 @@ function executeCard(
 
 export function payJailFine(state: GameState, playerId: string): void {
   const player = getCurrentPlayer(state);
-  if (player.id !== playerId) throw new Error('Not your turn');
-  if (state.phase !== 'roll') throw new Error('Can only pay Jail fine at start of turn');
-  if (!player.inJail) throw new Error('Player is not in Jail');
-  if (player.cash < JAIL_FINE) throw new Error('Not enough cash to pay $50 Jail fine');
+  if (player.id !== playerId) throw new Error('Bukan giliranmu');
+  if (state.phase !== 'roll') throw new Error('Denda Penjara hanya bisa dibayar di awal giliran');
+  if (!player.inJail) throw new Error('Pemain tidak sedang di Penjara');
+  if (player.cash < JAIL_FINE) throw new Error('Uang tidak cukup untuk membayar denda $50');
 
   player.cash -= JAIL_FINE;
   player.inJail = false;
   player.jailTurns = 0;
-  addLog(state, 'jail', `${player.name} paid $${JAIL_FINE} fine and is out of Jail.`);
+  addLog(state, 'jail', `${player.name} membayar denda $${JAIL_FINE} dan keluar dari Penjara.`);
 }
 
 export function useJailCard(state: GameState, playerId: string): void {
   const player = getCurrentPlayer(state);
-  if (player.id !== playerId) throw new Error('Not your turn');
-  if (state.phase !== 'roll') throw new Error('Can only use Jail card at start of turn');
-  if (!player.inJail) throw new Error('Player is not in Jail');
+  if (player.id !== playerId) throw new Error('Bukan giliranmu');
+  if (state.phase !== 'roll') throw new Error('Kartu Bebas Penjara hanya bisa dipakai di awal giliran');
+  if (!player.inJail) throw new Error('Pemain tidak sedang di Penjara');
   if (player.getOutOfJailCards.length === 0) {
-    throw new Error('No Get Out of Jail Free cards');
+    throw new Error('Tidak punya Kartu Bebas Penjara');
   }
 
   const deckType = player.getOutOfJailCards.pop()!;
@@ -770,7 +770,7 @@ export function useJailCard(state: GameState, playerId: string): void {
 
   player.inJail = false;
   player.jailTurns = 0;
-  addLog(state, 'jail', `${player.name} used a Get Out of Jail Free card!`);
+  addLog(state, 'jail', `${player.name} menggunakan Kartu Bebas Penjara!`);
 }
 
 export function rollDice(
@@ -779,14 +779,14 @@ export function rollDice(
   rng: RngFn = Math.random
 ): [number, number] {
   if (checkTimeLimitEnd(state)) {
-    throw new Error('Time limit reached; game has ended');
+    throw new Error('Batas waktu habis; permainan telah berakhir');
   }
   const player = getCurrentPlayer(state);
-  if (player.id !== playerId) throw new Error('Not your turn');
+  if (player.id !== playerId) throw new Error('Bukan giliranmu');
 
   if (state.phase === 'utility_card_roll') {
     if (!state.pendingUtilityCard || state.pendingUtilityCard.playerId !== playerId) {
-      throw new Error('Not waiting on your utility roll');
+      throw new Error('Tidak sedang menunggu lemparan dadu utilitasmu');
     }
     const dice = rollTwoDice(rng);
     state.lastDice = dice;
@@ -798,7 +798,7 @@ export function rollDice(
     addLog(
       state,
       'roll',
-      `${player.name} rolled ${dice[0]} + ${dice[1]} = ${total} for ${space.name}.`
+      `${player.name} melempar ${dice[0]} + ${dice[1]} = ${total} untuk ${space.name}.`
     );
     if (prop.ownerId && prop.ownerId !== player.id && !prop.mortgaged) {
       chargePlayer(
@@ -806,7 +806,7 @@ export function rollDice(
         player,
         prop.ownerId,
         total * 10,
-        `Chance Utility Rent (10x ${total}) at ${space.name}`
+        `Sewa Utilitas Kartu Kesempatan (10× ${total}) di ${space.name}`
       );
     } else {
       state.phase = 'turn_end';
@@ -814,7 +814,7 @@ export function rollDice(
     return dice;
   }
 
-  if (state.phase !== 'roll') throw new Error('Cannot roll dice right now');
+  if (state.phase !== 'roll') throw new Error('Tidak bisa melempar dadu saat ini');
 
   const dice = rollTwoDice(rng);
   state.lastDice = dice;
@@ -832,7 +832,7 @@ export function rollDice(
       addLog(
         state,
         'jail',
-        `${player.name} rolled doubles (${d1}+${d2}=${total}) and escaped Jail!`
+        `${player.name} melempar kembar (${d1}+${d2}=${total}) dan bebas dari Penjara!`
       );
       movePlayerForward(state, player, total);
       resolveSpace(state, player, total, rng);
@@ -843,7 +843,7 @@ export function rollDice(
       addLog(
         state,
         'jail',
-        `${player.name} rolled ${d1}+${d2}=${total} (3rd Jail turn) and must pay $${JAIL_FINE} to exit Jail.`
+        `${player.name} melempar ${d1}+${d2}=${total} (giliran Penjara ke-3) dan wajib membayar $${JAIL_FINE} untuk keluar.`
       );
       player.inJail = false;
       player.jailTurns = 0;
@@ -859,7 +859,7 @@ export function rollDice(
           player.cash -= JAIL_FINE;
           resolveSpace(state, player, total, rng);
         } else {
-          chargePlayer(state, player, null, JAIL_FINE, 'Mandatory 3rd-turn Jail fine');
+          chargePlayer(state, player, null, JAIL_FINE, 'Denda wajib Penjara giliran ke-3');
         }
       }
       return dice;
@@ -868,7 +868,7 @@ export function rollDice(
     addLog(
       state,
       'jail',
-      `${player.name} rolled ${d1}+${d2} in Jail (attempt ${player.jailTurns}/3) and stays in Jail.`
+      `${player.name} melempar ${d1}+${d2} di Penjara (percobaan ${player.jailTurns}/3) dan tetap di Penjara.`
     );
     state.turnEndNextAction = 'next_player';
     state.phase = 'turn_end';
@@ -881,7 +881,7 @@ export function rollDice(
       addLog(
         state,
         'jail',
-        `${player.name} rolled doubles (${d1}+${d2}) 3 times in a row and goes straight to Jail!`
+        `${player.name} melempar kembar (${d1}+${d2}) 3 kali berturut-turut dan langsung masuk Penjara!`
       );
       sendToJail(state, player);
       state.phase = 'turn_end';
@@ -896,7 +896,7 @@ export function rollDice(
   addLog(
     state,
     'roll',
-    `${player.name} rolled ${d1} + ${d2} = ${total}${isDouble ? ' (Doubles!)' : ''}.`
+    `${player.name} melempar ${d1} + ${d2} = ${total}${isDouble ? ' (Kembar!)' : ''}.`
   );
   movePlayerForward(state, player, total);
   resolveSpace(state, player, total, rng);
@@ -905,25 +905,25 @@ export function rollDice(
 
 export function buyProperty(state: GameState, playerId: string): void {
   const player = getCurrentPlayer(state);
-  if (player.id !== playerId) throw new Error('Not your turn');
-  if (state.phase !== 'buy_decision') throw new Error('No property to buy');
+  if (player.id !== playerId) throw new Error('Bukan giliranmu');
+  if (state.phase !== 'buy_decision') throw new Error('Tidak ada properti untuk dibeli');
 
   const space = BOARD_SPACES[player.position];
   const prop = state.properties[player.position];
-  if (!prop || prop.ownerId !== null) throw new Error('Property is already owned');
+  if (!prop || prop.ownerId !== null) throw new Error('Properti sudah dimiliki pemain lain');
   const price = space.price ?? 0;
-  if (player.cash < price) throw new Error('Insufficient cash to buy property');
+  if (player.cash < price) throw new Error('Uang tunai tidak cukup untuk membeli properti');
 
   player.cash -= price;
   prop.ownerId = player.id;
-  addLog(state, 'property', `${player.name} bought ${space.name} for $${price}.`);
+  addLog(state, 'property', `${player.name} membeli ${space.name} seharga $${price}.`);
   state.phase = 'turn_end';
 }
 
 export function declineProperty(state: GameState, playerId: string): void {
   const player = getCurrentPlayer(state);
-  if (player.id !== playerId) throw new Error('Not your turn');
-  if (state.phase !== 'buy_decision') throw new Error('No property decision pending');
+  if (player.id !== playerId) throw new Error('Bukan giliranmu');
+  if (state.phase !== 'buy_decision') throw new Error('Tidak ada keputusan pembelian properti');
 
   startAuction(state, player.position, 'declined', []);
 }
@@ -960,7 +960,7 @@ function startAuction(
     queuedPropertyIndices,
   };
   state.phase = 'auction';
-  addLog(state, 'property', `Auction started for ${space.name} (listed at $${space.price}).`);
+  addLog(state, 'property', `Lelang dimulai untuk ${space.name} (harga resmi $${space.price}).`);
 }
 
 function advanceAuctionBidderOrFinish(state: GameState): void {
@@ -980,7 +980,7 @@ function advanceAuctionBidderOrFinish(state: GameState): void {
   // If everyone passed with 0 bid, property stays unowned
   if (remaining.length === 0) {
     const space = BOARD_SPACES[auction.propertyIndex];
-    addLog(state, 'property', `No bids placed for ${space.name}; it remains with the Bank.`);
+    addLog(state, 'property', `Tidak ada penawaran untuk ${space.name}; tetap dimiliki Bank.`);
     proceedAfterAuction(state);
     return;
   }
@@ -1013,7 +1013,7 @@ function finalizeAuctionWin(state: GameState): void {
   addLog(
     state,
     'property',
-    `${winner.name} won the auction for ${space.name} at $${auction.highestBid}!`
+    `${winner.name} memenangkan lelang ${space.name} sebesar $${auction.highestBid}!`
   );
   proceedAfterAuction(state);
 }
@@ -1048,19 +1048,19 @@ export function placeBid(
   amount: number
 ): void {
   if (state.phase !== 'auction' || !state.auction) {
-    throw new Error('No active auction');
+    throw new Error('Tidak ada lelang yang aktif');
   }
   const auction = state.auction;
   const currentBidderId = auction.activeBidderIds[auction.currentBidderIndex];
-  if (currentBidderId !== playerId) throw new Error('Not your turn to bid');
+  if (currentBidderId !== playerId) throw new Error('Bukan giliranmu menawar');
 
   const player = getPlayer(state, playerId);
   const minBid = Math.max(1, auction.highestBid + 1);
   if (!Number.isInteger(amount) || amount < minBid) {
-    throw new Error(`Bid must be at least $${minBid}`);
+    throw new Error(`Tawaran minimal $${minBid}`);
   }
   if (amount > player.cash) {
-    throw new Error('Cannot bid more cash than you have');
+    throw new Error('Tidak bisa menawar melebihi uang tunai yang kamu miliki');
   }
 
   auction.highestBid = amount;
@@ -1068,24 +1068,24 @@ export function placeBid(
   addLog(
     state,
     'property',
-    `${player.name} bid $${amount} for ${BOARD_SPACES[auction.propertyIndex].name}.`
+    `${player.name} menawar $${amount} untuk ${BOARD_SPACES[auction.propertyIndex].name}.`
   );
   advanceAuctionBidderOrFinish(state);
 }
 
 export function passAuction(state: GameState, playerId: string): void {
   if (state.phase !== 'auction' || !state.auction) {
-    throw new Error('No active auction');
+    throw new Error('Tidak ada lelang yang aktif');
   }
   const auction = state.auction;
   const currentBidderId = auction.activeBidderIds[auction.currentBidderIndex];
-  if (currentBidderId !== playerId) throw new Error('Not your turn in auction');
+  if (currentBidderId !== playerId) throw new Error('Bukan giliranmu di lelang');
 
   if (!auction.passedPlayerIds.includes(playerId)) {
     auction.passedPlayerIds.push(playerId);
   }
   const player = getPlayer(state, playerId);
-  addLog(state, 'info', `${player.name} passed in the auction.`);
+  addLog(state, 'info', `${player.name} melewati (pass) lelang.`);
   advanceAuctionBidderOrFinish(state);
 }
 
@@ -1095,40 +1095,40 @@ export function buildHouse(
   spaceIndex: number
 ): void {
   if (state.phase === 'lobby' || state.phase === 'auction' || state.phase === 'game_over') {
-    throw new Error('Cannot build during this phase');
+    throw new Error('Tidak bisa membangun pada fase ini');
   }
   const player = getPlayer(state, playerId);
-  if (player.bankrupt) throw new Error('Bankrupt players cannot build');
+  if (player.bankrupt) throw new Error('Pemain bangkrut tidak bisa membangun');
 
   const space = BOARD_SPACES[spaceIndex];
   if (space.type !== 'property' || !space.colorGroup || !space.houseCost) {
-    throw new Error('Can only build on colored property sites');
+    throw new Error('Hanya bisa membangun di properti berwarna');
   }
 
   const prop = state.properties[spaceIndex];
-  if (prop.ownerId !== playerId) throw new Error('You do not own this property');
+  if (prop.ownerId !== playerId) throw new Error('Kamu bukan pemilik properti ini');
   if (!ownsFullColorGroup(state, playerId, space.colorGroup)) {
-    throw new Error('You must own the complete color group to build');
+    throw new Error('Harus memiliki seluruh grup warna untuk membangun');
   }
   if (groupHasAnyMortgaged(state, space.colorGroup)) {
-    throw new Error('Cannot build while any property in this color group is mortgaged');
+    throw new Error('Tidak bisa membangun jika ada properti segrup yang sedang digadai');
   }
-  if (prop.houses >= 5) throw new Error('Already has a Hotel');
+  if (prop.houses >= 5) throw new Error('Sudah memiliki Hotel');
 
   const groupIndices = COLOR_GROUP_INDICES[space.colorGroup];
   const minHouses = Math.min(...groupIndices.map((idx) => state.properties[idx].houses));
   if (prop.houses > minHouses) {
-    throw new Error('Must build evenly across the color group');
+    throw new Error('Pembangunan harus merata di seluruh grup warna');
   }
 
   if (player.cash < space.houseCost) {
-    throw new Error(`Need $${space.houseCost} to build`);
+    throw new Error(`Butuh $${space.houseCost} untuk membangun`);
   }
 
   const neededForHotel = getHousesNeededForHotel(state.mode);
   if (prop.houses < neededForHotel) {
     if (state.bankHouses < 1) {
-      throw new Error('Building shortage: no Houses left in the Bank');
+      throw new Error('Stok habis: Rumah di Bank sudah habis');
     }
     player.cash -= space.houseCost;
     prop.houses += 1;
@@ -1136,12 +1136,12 @@ export function buildHouse(
     addLog(
       state,
       'property',
-      `${player.name} built house #${prop.houses} on ${space.name} ($${space.houseCost}).`
+      `${player.name} membangun rumah #${prop.houses} di ${space.name} ($${space.houseCost}).`
     );
   } else {
     // Upgrade to Hotel
     if (state.bankHotels < 1) {
-      throw new Error('Building shortage: no Hotels left in the Bank');
+      throw new Error('Stok habis: Hotel di Bank sudah habis');
     }
     player.cash -= space.houseCost;
     prop.houses = 5;
@@ -1150,7 +1150,7 @@ export function buildHouse(
     addLog(
       state,
       'property',
-      `${player.name} built a Hotel on ${space.name} ($${space.houseCost}).`
+      `${player.name} membangun Hotel di ${space.name} ($${space.houseCost}).`
     );
   }
 }
@@ -1161,16 +1161,16 @@ export function sellHouse(
   spaceIndex: number
 ): void {
   if (state.phase === 'lobby' || state.phase === 'auction' || state.phase === 'game_over') {
-    throw new Error('Cannot sell buildings during this phase');
+    throw new Error('Tidak bisa menjual bangunan pada fase ini');
   }
   const player = getPlayer(state, playerId);
   const space = BOARD_SPACES[spaceIndex];
   if (space.type !== 'property' || !space.colorGroup || !space.houseCost) {
-    throw new Error('Invalid property');
+    throw new Error('Properti tidak valid');
   }
   const prop = state.properties[spaceIndex];
-  if (prop.ownerId !== playerId) throw new Error('You do not own this property');
-  if (prop.houses <= 0) throw new Error('No buildings to sell');
+  if (prop.ownerId !== playerId) throw new Error('Kamu bukan pemilik properti ini');
+  if (prop.houses <= 0) throw new Error('Tidak ada bangunan untuk dijual');
 
   const housesPerHotel = getHousesNeededForHotel(state.mode);
   const effectiveLevel = (h: number) => (h === 5 ? housesPerHotel + 1 : h);
@@ -1179,7 +1179,7 @@ export function sellHouse(
     ...groupIndices.map((idx) => effectiveLevel(state.properties[idx].houses))
   );
   if (effectiveLevel(prop.houses) < maxLevel) {
-    throw new Error('Must sell buildings evenly across the color group');
+    throw new Error('Penjualan bangunan harus merata di seluruh grup warna');
   }
 
   const refund = Math.floor(space.houseCost / 2);
@@ -1187,7 +1187,7 @@ export function sellHouse(
   if (prop.houses === 5) {
     if (state.bankHouses < housesPerHotel) {
       throw new Error(
-        `Not enough Houses in Bank to break Hotel down (need ${housesPerHotel}, Bank has ${state.bankHouses}). Use "Sell All Group Buildings" instead.`
+        `Rumah di Bank tidak cukup untuk memecah Hotel (butuh ${housesPerHotel}, tersisa ${state.bankHouses}). Gunakan "Jual Semua Bangunan Grup".`
       );
     }
     prop.houses = housesPerHotel;
@@ -1197,7 +1197,7 @@ export function sellHouse(
     addLog(
       state,
       'property',
-      `${player.name} sold Hotel on ${space.name} for $${refund} (replaced with ${housesPerHotel} houses).`
+      `${player.name} menjual Hotel di ${space.name} seharga $${refund} (ditukar ${housesPerHotel} rumah).`
     );
   } else {
     prop.houses -= 1;
@@ -1206,7 +1206,7 @@ export function sellHouse(
     addLog(
       state,
       'property',
-      `${player.name} sold a house on ${space.name} for $${refund}.`
+      `${player.name} menjual 1 rumah di ${space.name} seharga $${refund}.`
     );
   }
 }
@@ -1217,7 +1217,7 @@ export function sellAllBuildingsInGroup(
   colorGroup: ColorGroup
 ): void {
   if (state.phase === 'lobby' || state.phase === 'auction' || state.phase === 'game_over') {
-    throw new Error('Cannot sell buildings during this phase');
+    throw new Error('Tidak bisa menjual bangunan pada fase ini');
   }
   const player = getPlayer(state, playerId);
   const indices = COLOR_GROUP_INDICES[colorGroup];
@@ -1239,12 +1239,12 @@ export function sellAllBuildingsInGroup(
     prop.houses = 0;
   }
 
-  if (totalRefund === 0) throw new Error('No buildings in this group');
+  if (totalRefund === 0) throw new Error('Tidak ada bangunan di grup ini');
   player.cash += totalRefund;
   addLog(
     state,
     'property',
-    `${player.name} sold all buildings in the ${colorGroup} group for $${totalRefund}.`
+    `${player.name} menjual semua bangunan di grup ${colorGroup} seharga $${totalRefund}.`
   );
 }
 
@@ -1254,15 +1254,15 @@ export function mortgageProperty(
   spaceIndex: number
 ): void {
   if (state.phase === 'lobby' || state.phase === 'auction' || state.phase === 'game_over') {
-    throw new Error('Cannot mortgage during this phase');
+    throw new Error('Tidak bisa menggadai pada fase ini');
   }
   const player = getPlayer(state, playerId);
   const space = BOARD_SPACES[spaceIndex];
   const prop = state.properties[spaceIndex];
-  if (!prop || prop.ownerId !== playerId) throw new Error('You do not own this property');
-  if (prop.mortgaged) throw new Error('Property is already mortgaged');
+  if (!prop || prop.ownerId !== playerId) throw new Error('Kamu bukan pemilik properti ini');
+  if (prop.mortgaged) throw new Error('Properti sudah digadai');
   if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-    throw new Error('Sell all buildings in this color group before mortgaging');
+    throw new Error('Jual semua bangunan di grup warna ini sebelum menggadai');
   }
 
   const mortgageValue = space.mortgage ?? Math.floor((space.price ?? 0) / 2);
@@ -1271,7 +1271,7 @@ export function mortgageProperty(
   addLog(
     state,
     'property',
-    `${player.name} mortgaged ${space.name} for $${mortgageValue}.`
+    `${player.name} menggadaikan ${space.name} seharga $${mortgageValue}.`
   );
 }
 
@@ -1287,24 +1287,24 @@ export function unmortgageProperty(
   spaceIndex: number
 ): void {
   if (state.phase === 'lobby' || state.phase === 'auction' || state.phase === 'game_over') {
-    throw new Error('Cannot unmortgage during this phase');
+    throw new Error('Tidak bisa menebus gadai pada fase ini');
   }
   const player = getPlayer(state, playerId);
   const space = BOARD_SPACES[spaceIndex];
   const prop = state.properties[spaceIndex];
-  if (!prop || prop.ownerId !== playerId) throw new Error('You do not own this property');
-  if (!prop.mortgaged) throw new Error('Property is not mortgaged');
+  if (!prop || prop.ownerId !== playerId) throw new Error('Kamu bukan pemilik properti ini');
+  if (!prop.mortgaged) throw new Error('Properti tidak sedang digadai');
 
   const cost = getUnmortgageCost(spaceIndex);
   if (player.cash < cost) {
-    throw new Error(`Need $${cost} to unmortgage (includes 10% interest)`);
+    throw new Error(`Butuh $${cost} untuk menebus gadai (termasuk bunga 10%)`);
   }
   player.cash -= cost;
   prop.mortgaged = false;
   addLog(
     state,
     'property',
-    `${player.name} unmortgaged ${space.name} for $${cost}.`
+    `${player.name} menebus gadai ${space.name} seharga $${cost}.`
   );
 }
 
@@ -1320,33 +1320,33 @@ export function proposeTrade(
   requestJailCards: number
 ) {
   if (state.phase === 'lobby' || state.phase === 'game_over') {
-    throw new Error('Trading not available right now');
+    throw new Error('Trade tidak tersedia saat ini');
   }
-  if (fromPlayerId === toPlayerId) throw new Error('Cannot trade with yourself');
+  if (fromPlayerId === toPlayerId) throw new Error('Tidak bisa trade dengan diri sendiri');
 
   const from = getPlayer(state, fromPlayerId);
   const to = getPlayer(state, toPlayerId);
-  if (from.bankrupt || to.bankrupt) throw new Error('Cannot trade with bankrupt player');
+  if (from.bankrupt || to.bankrupt) throw new Error('Tidak bisa trade dengan pemain bangkrut');
 
   if (offerCash < 0 || requestCash < 0 || offerJailCards < 0 || requestJailCards < 0) {
-    throw new Error('Negative trade values are invalid');
+    throw new Error('Nilai trade negatif tidak valid');
   }
-  if (offerCash > from.cash) throw new Error('You do not have enough cash');
+  if (offerCash > from.cash) throw new Error('Uang tunaimu tidak cukup');
   if (offerJailCards > from.getOutOfJailCards.length) {
-    throw new Error('You do not have enough Get Out of Jail Free cards');
+    throw new Error('Kartu Bebas Penjaramu tidak cukup');
   }
   if (requestJailCards > to.getOutOfJailCards.length) {
-    throw new Error(`${to.name} does not have enough Get Out of Jail Free cards`);
+    throw new Error(`${to.name} tidak memiliki cukup Kartu Bebas Penjara`);
   }
 
   for (const idx of offerPropertyIndices) {
     const prop = state.properties[idx];
     const space = BOARD_SPACES[idx];
     if (!prop || prop.ownerId !== fromPlayerId) {
-      throw new Error(`You do not own ${space?.name ?? idx}`);
+      throw new Error(`Kamu tidak memiliki ${space?.name ?? idx}`);
     }
     if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-      throw new Error(`Must sell all buildings in ${space.colorGroup} before trading ${space.name}`);
+      throw new Error(`Jual semua bangunan di grup ${space.colorGroup} sebelum trade ${space.name}`);
     }
   }
 
@@ -1354,10 +1354,10 @@ export function proposeTrade(
     const prop = state.properties[idx];
     const space = BOARD_SPACES[idx];
     if (!prop || prop.ownerId !== toPlayerId) {
-      throw new Error(`${to.name} does not own ${space?.name ?? idx}`);
+      throw new Error(`${to.name} tidak memiliki ${space?.name ?? idx}`);
     }
     if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-      throw new Error(`${to.name} must sell buildings in ${space.colorGroup} before trading ${space.name}`);
+      throw new Error(`${to.name} harus menjual bangunan di grup ${space.colorGroup} sebelum trade ${space.name}`);
     }
   }
 
@@ -1374,7 +1374,7 @@ export function proposeTrade(
     status: 'pending' as const,
   };
   state.pendingTrades.push(offer);
-  addLog(state, 'trade', `${from.name} proposed a trade to ${to.name}.`);
+  addLog(state, 'trade', `${from.name} mengajukan penawaran trade kepada ${to.name}.`);
   return offer;
 }
 
@@ -1385,39 +1385,39 @@ export function respondTrade(
   decision: 'accept' | 'decline' | 'cancel'
 ): void {
   const trade = state.pendingTrades.find((t) => t.id === tradeId && t.status === 'pending');
-  if (!trade) throw new Error('Pending trade not found');
+  if (!trade) throw new Error('Penawaran trade tidak ditemukan');
 
   if (decision === 'cancel') {
-    if (trade.fromPlayerId !== responderId) throw new Error('Only proposer can cancel');
+    if (trade.fromPlayerId !== responderId) throw new Error('Hanya pengaju yang bisa membatalkan');
     trade.status = 'cancelled';
-    addLog(state, 'trade', 'Trade offer was cancelled.');
+    addLog(state, 'trade', 'Penawaran trade dibatalkan.');
     return;
   }
 
-  if (trade.toPlayerId !== responderId) throw new Error('Only recipient can respond');
+  if (trade.toPlayerId !== responderId) throw new Error('Hanya penerima yang bisa merespons');
   if (decision === 'decline') {
     trade.status = 'declined';
     const to = getPlayer(state, trade.toPlayerId);
-    addLog(state, 'trade', `${to.name} declined the trade offer.`);
+    addLog(state, 'trade', `${to.name} menolak penawaran trade.`);
     return;
   }
 
   const from = getPlayer(state, trade.fromPlayerId);
   const to = getPlayer(state, trade.toPlayerId);
 
-  if (from.cash < trade.offerCash) throw new Error(`${from.name} lacks cash`);
-  if (to.cash < trade.requestCash) throw new Error(`${to.name} lacks cash`);
+  if (from.cash < trade.offerCash) throw new Error(`Uang ${from.name} tidak cukup`);
+  if (to.cash < trade.requestCash) throw new Error(`Uang ${to.name} tidak cukup`);
   if (from.getOutOfJailCards.length < trade.offerJailCards) {
-    throw new Error(`${from.name} lacks Get Out of Jail Free cards`);
+    throw new Error(`${from.name} kekurangan Kartu Bebas Penjara`);
   }
   if (to.getOutOfJailCards.length < trade.requestJailCards) {
-    throw new Error(`${to.name} lacks Get Out of Jail Free cards`);
+    throw new Error(`${to.name} kekurangan Kartu Bebas Penjara`);
   }
   for (const idx of trade.offerPropertyIndices) {
-    if (state.properties[idx]?.ownerId !== from.id) throw new Error('Offered property no longer owned');
+    if (state.properties[idx]?.ownerId !== from.id) throw new Error('Properti yang ditawarkan tidak lagi dimiliki');
   }
   for (const idx of trade.requestPropertyIndices) {
-    if (state.properties[idx]?.ownerId !== to.id) throw new Error('Requested property no longer owned');
+    if (state.properties[idx]?.ownerId !== to.id) throw new Error('Properti yang diminta tidak lagi dimiliki');
   }
 
   from.cash -= trade.offerCash;
@@ -1470,7 +1470,7 @@ export function respondTrade(
   }
 
   trade.status = 'accepted';
-  addLog(state, 'trade', `${from.name} and ${to.name} completed a trade!`);
+  addLog(state, 'trade', `${from.name} dan ${to.name} menyelesaikan transaksi trade!`);
 }
 
 export function resolveMortgageTransfer(
@@ -1482,7 +1482,7 @@ export function resolveMortgageTransfer(
   const transferIdx = state.pendingMortgageTransfers.findIndex(
     (t) => t.playerId === playerId && t.propertyIndices.includes(spaceIndex)
   );
-  if (transferIdx === -1) throw new Error('No pending mortgaged property choice');
+  if (transferIdx === -1) throw new Error('Tidak ada pilihan properti tergadai yang tertunda');
 
   const transfer = state.pendingMortgageTransfers[transferIdx];
   const player = getPlayer(state, playerId);
@@ -1493,20 +1493,20 @@ export function resolveMortgageTransfer(
     // 10% was already paid on transfer; now pay mortgage principal
     const principal = space.mortgage ?? Math.floor((space.price ?? 0) / 2);
     if (player.cash < principal) {
-      throw new Error(`Need $${principal} to lift mortgage now`);
+      throw new Error(`Butuh $${principal} untuk menebus gadai sekarang`);
     }
     player.cash -= principal;
     prop.mortgaged = false;
     addLog(
       state,
       'property',
-      `${player.name} paid $${principal} to immediately unmortgage ${space.name}.`
+      `${player.name} membayar $${principal} untuk langsung menebus gadai ${space.name}.`
     );
   } else {
     addLog(
       state,
       'property',
-      `${player.name} kept ${space.name} mortgaged (paid 10% transfer fee).`
+      `${player.name} membiarkan ${space.name} tetap digadai (biaya transfer 10% telah dibayar).`
     );
   }
 
@@ -1518,13 +1518,13 @@ export function resolveMortgageTransfer(
 
 export function resolveDebt(state: GameState, playerId: string): void {
   if (state.phase !== 'debt_resolution' || !state.debt) {
-    throw new Error('No active debt to pay');
+    throw new Error('Tidak ada utang aktif yang perlu dibayar');
   }
   const debt = state.debt;
-  if (debt.debtorId !== playerId) throw new Error('Not your debt');
+  if (debt.debtorId !== playerId) throw new Error('Bukan utangmu');
   const debtor = getPlayer(state, debtorIdFromDebt(debt));
   if (debtor.cash < debt.amount) {
-    throw new Error(`Still need $${debt.amount - debtor.cash} more to pay debt`);
+    throw new Error(`Masih butuh $${debt.amount - debtor.cash} lagi untuk melunasi utang`);
   }
 
   state.debt = null;
@@ -1537,10 +1537,10 @@ function debtorIdFromDebt(debt: { debtorId: string }): string {
 
 export function declareBankruptcy(state: GameState, playerId: string): void {
   if (state.phase !== 'debt_resolution' || !state.debt) {
-    throw new Error('Can only declare bankruptcy during debt resolution');
+    throw new Error('Hanya bisa menyatakan bangkrut saat penyelesaian utang');
   }
   const debt = state.debt;
-  if (debt.debtorId !== playerId) throw new Error('Not your debt');
+  if (debt.debtorId !== playerId) throw new Error('Bukan utangmu');
 
   const debtor = getPlayer(state, playerId);
   const housesPerHotel = getHousesNeededForHotel(state.mode);
@@ -1608,7 +1608,7 @@ export function declareBankruptcy(state: GameState, playerId: string): void {
     addLog(
       state,
       'alert',
-      `${debtor.name} declared BANKRUPTCY to ${creditor.name}! All assets ($${cashTransferred}, ${ownedIndices.length} properties) transferred.`
+      `${debtor.name} menyatakan BANGKRUT kepada ${creditor.name}! Seluruh aset ($${cashTransferred}, ${ownedIndices.length} properti) berpindah tangan.`
     );
 
     if (checkEndConditionsAfterBankruptcy(state)) return;
@@ -1640,7 +1640,7 @@ export function declareBankruptcy(state: GameState, playerId: string): void {
     addLog(
       state,
       'alert',
-      `${debtor.name} declared BANKRUPTCY to the Bank!${ownedIndices.length > 0 ? ' Properties will be auctioned.' : ''}`
+      `${debtor.name} menyatakan BANGKRUT kepada Bank!${ownedIndices.length > 0 ? ' Properti akan dilelang.' : ''}`
     );
 
     if (checkEndConditionsAfterBankruptcy(state)) return;
@@ -1660,17 +1660,17 @@ function checkEndConditionsAfterBankruptcy(state: GameState): boolean {
   if (active.length <= 1) {
     const winner = active[0];
     state.winnerId = winner?.id ?? null;
-    state.winReason = 'Last non-bankrupt player standing!';
+    state.winReason = 'Pemain terakhir yang bertahan tidak bangkrut!';
     state.standings = winner ? [calculatePlayerNetWorth(state, winner)] : [];
     state.phase = 'game_over';
     if (winner) {
-      addLog(state, 'alert', `GAME OVER — ${winner.name} wins the game!`);
+      addLog(state, 'alert', `PERMAINAN SELESAI — ${winner.name} memenangkan permainan!`);
     }
     return true;
   }
 
   if (state.mode === 'short' && state.bankruptCount >= 2) {
-    endGameByNetWorth(state, 'Short Game ended on 2nd bankruptcy!');
+    endGameByNetWorth(state, 'Permainan Singkat berakhir pada kebangkrutan ke-2!');
     return true;
   }
 
@@ -1680,12 +1680,12 @@ function checkEndConditionsAfterBankruptcy(state: GameState): boolean {
 export function endTurn(state: GameState, playerId: string): void {
   if (checkTimeLimitEnd(state)) return;
   const player = getCurrentPlayer(state);
-  if (player.id !== playerId) throw new Error('Not your turn');
-  if (state.phase !== 'turn_end') throw new Error('Cannot end turn right now');
+  if (player.id !== playerId) throw new Error('Bukan giliranmu');
+  if (state.phase !== 'turn_end') throw new Error('Belum bisa mengakhiri giliran saat ini');
 
   if (state.turnEndNextAction === 'roll_again' && !player.inJail && !player.bankrupt) {
     state.phase = 'roll';
-    addLog(state, 'info', `${player.name} gets another roll for rolling doubles!`);
+    addLog(state, 'info', `${player.name} mendapat giliran lempar ulang karena dadu kembar!`);
     return;
   }
 
@@ -1701,7 +1701,7 @@ function advanceToNextPlayer(state: GameState): void {
       state.players[idx].doublesCount = 0;
       state.phase = 'roll';
       state.turnEndNextAction = 'next_player';
-      addLog(state, 'info', `It is now ${state.players[idx].name}'s turn.`);
+      addLog(state, 'info', `Sekarang giliran ${state.players[idx].name}.`);
       return;
     }
   }

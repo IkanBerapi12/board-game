@@ -56,7 +56,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       });
       onClose();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Trade failed');
+      onError(err instanceof Error ? err.message : 'Trade gagal');
     }
   };
 
@@ -65,7 +65,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
       <div className="modal-box" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ArrowLeftRight size={18} /> Propose a Trade
+            <ArrowLeftRight size={18} /> Ajukan Trade
           </h3>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={16} />
@@ -74,7 +74,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
         <form onSubmit={submitTrade}>
           <div className="form-group">
-            <label>Trade Partner</label>
+            <label>Partner Trade</label>
             <select
               className="select"
               value={targetId}
@@ -94,9 +94,9 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             <div className="panel-card" style={{ background: '#0e172a', padding: 12 }}>
-              <h4 style={{ marginTop: 0 }}>You Offer</h4>
+              <h4 style={{ marginTop: 0 }}>Yang Kamu Tawarkan</h4>
               <div className="form-group">
-                <label>Cash (max ${me.cash})</label>
+                <label>Uang Tunai (maks ${me.cash})</label>
                 <input
                   type="number"
                   className="input"
@@ -108,7 +108,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               </div>
               {me.getOutOfJailCards.length > 0 && (
                 <div className="form-group">
-                  <label>Get Out of Jail Free Cards (max {me.getOutOfJailCards.length})</label>
+                  <label>Kartu Bebas Penjara (maks {me.getOutOfJailCards.length})</label>
                   <input
                     type="number"
                     className="input"
@@ -120,11 +120,11 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 </div>
               )}
               <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: 6 }}>
-                Undeveloped Properties:
+                Properti Tanpa Bangunan:
               </div>
               <div style={{ maxHeight: 160, overflowY: 'auto', display: 'grid', gap: 4 }}>
                 {myProperties.length === 0 && (
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>None</span>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Tidak ada</span>
                 )}
                 {myProperties.map((p) => (
                   <label key={p.spaceIndex} style={{ display: 'flex', gap: 6, fontSize: '0.82rem', cursor: 'pointer' }}>
@@ -134,16 +134,16 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       onChange={() => toggle(offerProps, setOfferProps, p.spaceIndex)}
                     />
                     {BOARD_SPACES[p.spaceIndex].name}
-                    {p.mortgaged ? ' (M)' : ''}
+                    {p.mortgaged ? ' (Gadai)' : ''}
                   </label>
                 ))}
               </div>
             </div>
 
             <div className="panel-card" style={{ background: '#0e172a', padding: 12 }}>
-              <h4 style={{ marginTop: 0 }}>You Request</h4>
+              <h4 style={{ marginTop: 0 }}>Yang Kamu Minta</h4>
               <div className="form-group">
-                <label>Cash (max ${target?.cash ?? 0})</label>
+                <label>Uang Tunai (maks ${target?.cash ?? 0})</label>
                 <input
                   type="number"
                   className="input"
@@ -155,7 +155,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
               </div>
               {target && target.getOutOfJailCards.length > 0 && (
                 <div className="form-group">
-                  <label>Get Out of Jail Free Cards (max {target.getOutOfJailCards.length})</label>
+                  <label>Kartu Bebas Penjara (maks {target.getOutOfJailCards.length})</label>
                   <input
                     type="number"
                     className="input"
@@ -167,11 +167,11 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 </div>
               )}
               <div style={{ fontSize: '0.8rem', color: '#94a3b8', marginBottom: 6 }}>
-                Their Undeveloped Properties:
+                Properti Tanpa Bangunan Miliknya:
               </div>
               <div style={{ maxHeight: 160, overflowY: 'auto', display: 'grid', gap: 4 }}>
                 {targetProperties.length === 0 && (
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>None</span>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Tidak ada</span>
                 )}
                 {targetProperties.map((p) => (
                   <label key={p.spaceIndex} style={{ display: 'flex', gap: 6, fontSize: '0.82rem', cursor: 'pointer' }}>
@@ -181,7 +181,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                       onChange={() => toggle(requestProps, setRequestProps, p.spaceIndex)}
                     />
                     {BOARD_SPACES[p.spaceIndex].name}
-                    {p.mortgaged ? ' (M)' : ''}
+                    {p.mortgaged ? ' (Gadai)' : ''}
                   </label>
                 ))}
               </div>
@@ -194,7 +194,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
             disabled={!targetId}
             style={{ width: '100%', marginTop: 16 }}
           >
-            Send Trade Offer
+            Kirim Penawaran Trade
           </button>
         </form>
       </div>

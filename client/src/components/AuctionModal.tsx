@@ -52,11 +52,11 @@ export const AuctionModal: React.FC<AuctionModalProps> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
           <Gavel size={22} color="#facc15" />
           <div>
-            <h2 style={{ margin: 0 }}>Bank Auction</h2>
+            <h2 style={{ margin: 0 }}>Lelang Bank</h2>
             <div style={{ fontSize: '0.82rem', color: '#94a3b8' }}>
               {auction.reason === 'bankruptcy'
-                ? 'Bankrupted player property auction'
-                : 'Declined property — open bidding'}
+                ? 'Lelang aset pemain yang bangkrut'
+                : 'Properti ditolak — penawaran terbuka'}
             </div>
           </div>
         </div>
@@ -64,17 +64,17 @@ export const AuctionModal: React.FC<AuctionModalProps> = ({
         <div className="panel-card" style={{ background: '#0e172a', marginBottom: 14 }}>
           <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{space.name}</div>
           <div style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
-            Listed Price: ${space.price} • Mortgage: ${space.mortgage}
+            Harga Resmi: ${space.price} • Nilai Gadai: ${space.mortgage}
           </div>
           <div style={{ marginTop: 10, fontSize: '1.2rem', fontWeight: 800, color: '#4ade80' }}>
-            Current Highest Bid: ${auction.highestBid}{' '}
-            {highestBidder ? `by ${highestBidder.name}` : '(No bids yet)'}
+            Tawaran Tertinggi: ${auction.highestBid}{' '}
+            {highestBidder ? `oleh ${highestBidder.name}` : '(Belum ada penawar)'}
           </div>
         </div>
 
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginBottom: 6 }}>
-            Bidders Status:
+            Status Penawar:
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {auction.activeBidderIds.map((id) => {
@@ -110,7 +110,7 @@ export const AuctionModal: React.FC<AuctionModalProps> = ({
                     disabled={target > me.cash}
                     onClick={() => placeBid(target)}
                   >
-                    Bid ${target} (+${inc})
+                    Tawar ${target} (+${inc})
                   </button>
                 );
               })}
@@ -129,16 +129,16 @@ export const AuctionModal: React.FC<AuctionModalProps> = ({
                 disabled={bidAmount < minBid || bidAmount > me.cash}
                 onClick={() => placeBid(bidAmount)}
               >
-                Place Bid
+                Ajukan Tawaran
               </button>
               <button className="btn btn-danger" onClick={pass}>
-                Pass
+                Lewati
               </button>
             </div>
           </div>
         ) : (
           <p style={{ textAlign: 'center', color: '#facc15', fontWeight: 600, margin: 0 }}>
-            Waiting for {currentBidder?.name} to bid or pass...
+            Menunggu {currentBidder?.name} menawar atau melewati...
           </p>
         )}
       </div>
