@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Dices, ShoppingBag, Gavel, ArrowRight, KeyRound, Coins } from 'lucide-react';
-import { BOARD_SPACES, COLOR_GROUP_HEX, TOKENS } from '@shared/board';
+import { BOARD_SIZE, BOARD_SPACES, COLOR_GROUP_HEX, JAIL_INDEX, TOKENS } from '@shared/board';
 import { GameState } from '@shared/types';
 import { emitAction } from '../socket';
 import { sfx } from '../sound';
@@ -62,6 +62,93 @@ export const Board: React.FC<BoardProps> = ({
   const isMyTurn = Boolean(myPlayerId && currentPlayer?.id === myPlayerId);
   const myPlayer = gameState.players.find((p) => p.id === myPlayerId);
 
+  const [displayPositions, setDisplayPositions] = useState<Record<string, number>>(() => {
+    const init: Record<string, number> = {};
+    for (const p of gameState.players) init[p.id] = p.position;
+    return init;
+  });
+  const [steppingIds, setSteppingIds] = useState<Record<string, boolean>>({});
+  const animRef = useRef<
+    Record<string, { timer: number | null; current: number; target: number }>
+  >({});
+
+  useEffect(() => {
+    const posSig = animRef.current;
+
+    for (const p of gameState.players) {
+      const existing = posSig[p.id];
+      if (!existing) {
+        posSig[p.id] = { timer: null, current: p.position, target: p.position };
+        setDisplayPositions((prev) => ({ ...prev, [p.id]: p.position }));
+        continue;
+      }
+
+      if (existing.target === p.position) continue;
+
+      if (existing.timer !== null) {
+        window.clearTimeout(existing.timer);
+        existing.timer = null;
+      }
+      existing.target = p.position;
+
+      // Sent directly to Jail -> drop straight into Jail without walking past GO
+      if (p.inJail && p.position === JAIL_INDEX) {
+        existing.current = JAIL_INDEX;
+        setDisplayPositions((prev) => ({ ...prev, [p.id]: JAIL_INDEX }));
+        setSteppingIds((prev) => ({ ...prev, [p.id]: false }));
+        sfx.jail();
+        continue;
+      }
+
+      const forwardSteps = (existing.target - existing.current + BOARD_SIZE) % BOARD_SIZE;
+      const backwardSteps = (existing.current - existing.target + BOARD_SIZE) % BOARD_SIZE;
+      const dir = backwardSteps > 0 && backwardSteps <= 4 ? -1 : 1;
+      const totalSteps = dir === 1 ? forwardSteps : backwardSteps;
+      const stepDelay = totalSteps > 14 ? 70 : 145;
+
+      if (totalSteps === 0) {
+        setSteppingIds((prev) => ({ ...prev, [p.id]: false }));
+        continue;
+      }
+
+      setSteppingIds((prev) => ({ ...prev, [p.id]: true }));
+
+      const tick = () => {
+        const entry = posSig[p.id];
+        if (!entry) return;
+        if (entry.current === entry.target) {
+          entry.timer = null;
+          setSteppingIds((prev) => ({ ...prev, [p.id]: false }));
+          return;
+        }
+        entry.current = (entry.current + dir + BOARD_SIZE) % BOARD_SIZE;
+        const nextPos = entry.current;
+        setDisplayPositions((prev) => ({ ...prev, [p.id]: nextPos }));
+        sfx.step();
+
+        if (nextPos === entry.target) {
+          entry.timer = window.setTimeout(() => {
+            entry.timer = null;
+            setSteppingIds((prev) => ({ ...prev, [p.id]: false }));
+          }, 160);
+        } else {
+          entry.timer = window.setTimeout(tick, stepDelay);
+        }
+      };
+
+      existing.timer = window.setTimeout(tick, 60);
+    }
+  }, [gameState.players]);
+
+  useEffect(() => {
+    const refMap = animRef.current;
+    return () => {
+      for (const entry of Object.values(refMap)) {
+        if (entry.timer !== null) window.clearTimeout(entry.timer);
+      }
+    };
+  }, []);
+
   const runAction = (event: string, sound?: () => void) => {
     sound?.();
     emitAction(event, { roomId: gameState.roomId }).catch((e) => onError(e.message));
@@ -78,8 +165,9 @@ export const Board: React.FC<BoardProps> = ({
           ? gameState.players.find((p) => p.id === prop.ownerId)
           : null;
         const playersHere = gameState.players.filter(
-          (p) => !p.bankrupt && p.position === space.index
+          (p) => !p.bankrupt && (displayPositions[p.id] ?? p.position) === space.index
         );
+        const hasSteppingHere = playersHere.some((p) => steppingIds[p.id]);
         const isCorner = placement.side === 'corner';
         const icon = renderSpaceIcon(space.type, space.name);
 
@@ -88,7 +176,7 @@ export const Board: React.FC<BoardProps> = ({
             key={space.index}
             className={`board-space ${isCorner ? 'corner-space' : `side-${placement.side}`} ${
               prop?.mortgaged ? 'mortgaged' : ''
-            }`}
+            } ${hasSteppingHere ? 'step-highlight' : ''}`}
             style={{
               gridRow: placement.gridRow,
               gridColumn: placement.gridColumn,
@@ -142,12 +230,13 @@ export const Board: React.FC<BoardProps> = ({
               <div className="tokens-layer">
                 {playersHere.map((p) => {
                   const t = TOKENS.find((tk) => tk.id === p.token);
+                  const isStepping = Boolean(steppingIds[p.id]);
                   return (
                     <div
-                      key={p.id}
+                      key={isStepping ? `${p.id}-${space.index}` : p.id}
                       className={`board-token ${
                         currentPlayer?.id === p.id ? 'active-turn' : ''
-                      }`}
+                      } ${isStepping ? 'stepping' : ''}`}
                       style={{ backgroundColor: p.color }}
                       title={`${p.name}${p.inJail ? ' (In Jail)' : ''}`}
                     >

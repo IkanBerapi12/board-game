@@ -55,6 +55,10 @@ class SoundEffects {
     this.tone(180, 0.18, 'sawtooth', 0.06, 0);
     this.tone(130, 0.28, 'sawtooth', 0.06, 0.14);
   }
+
+  step() {
+    this.tone(520, 0.045, 'triangle', 0.035, 0);
+  }
 }
 
 export const sfx = new SoundEffects();
