@@ -26,7 +26,7 @@ import {
   startGame,
   unmortgageProperty,
   useJailCard,
-} from '../server/src/engine/gameEngine.js';
+} from '../shared/engine/gameEngine.js';
 
 /** Deterministic RNG that pops die values (1..6) mapped to [0, 1) */
 function makeDiceRng(diceFaces: number[], fallback = 0.1): () => number {

@@ -12,8 +12,8 @@ import {
   TOKENS,
   UTILITY_INDICES,
   isOwnableSpace,
-} from '../../../shared/board.js';
-import { CHANCE_CARDS, COMMUNITY_CHEST_CARDS } from '../../../shared/cards.js';
+} from '../board.js';
+import { CHANCE_CARDS, COMMUNITY_CHEST_CARDS } from '../cards.js';
 import {
   ColorGroup,
   GameCard,
@@ -24,7 +24,7 @@ import {
   PlayerState,
   PropertyState,
   TokenId,
-} from '../../../shared/types.js';
+} from '../types.js';
 
 export type RngFn = () => number;
 

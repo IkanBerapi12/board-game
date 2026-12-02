@@ -1,5 +1,5 @@
-import { BOARD_SPACES, COLOR_GROUP_INDICES } from '../../../shared/board.js';
-import { ColorGroup, GameState, PlayerState } from '../../../shared/types.js';
+import { BOARD_SPACES, COLOR_GROUP_INDICES } from '../board.js';
+import { ColorGroup, GameState, PlayerState } from '../types.js';
 import {
   buildHouse,
   buyProperty,

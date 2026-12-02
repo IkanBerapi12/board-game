@@ -4,26 +4,16 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  base: './',
   root: path.resolve(__dirname, 'client'),
   resolve: {
     alias: {
       '@shared': path.resolve(__dirname, 'shared'),
     },
   },
-  server: {
-    port: 5173,
-    proxy: {
-      '/socket.io': {
-        target: 'http://localhost:3001',
-        ws: true,
-      },
-      '/api': {
-        target: 'http://localhost:3001',
-      },
-    },
-  },
   build: {
-    outDir: path.resolve(__dirname, 'dist/client'),
+    outDir: path.resolve(__dirname, 'dist'),
+    assetsDir: 'assets',
     emptyOutDir: true,
   },
 });

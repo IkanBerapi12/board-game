@@ -25,7 +25,7 @@ import {
   startGame,
   unmortgageProperty,
   useJailCard,
-} from './engine/gameEngine.js';
+} from '../../shared/engine/gameEngine.js';
 import { RoomManager } from './roomManager.js';
 import { ColorGroup, GameMode, GameState, TokenId } from '../../shared/types.js';
 

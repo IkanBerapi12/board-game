@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy } from 'lucide-react';
 import { BOARD_SPACES } from '@shared/board';
 import { GameState } from '@shared/types';
-import { emitAction, socket } from './socket';
+import { emitAction, leaveRoomSession, socket } from './socket';
 import { sfx } from './sound';
 import { Lobby } from './components/Lobby';
 import { Board } from './components/Board';
@@ -71,6 +71,7 @@ export default function App() {
   };
 
   const leaveSession = () => {
+    leaveRoomSession();
     sessionStorage.removeItem(STORAGE_KEY);
     setGameState(null);
     setPlayerId(null);

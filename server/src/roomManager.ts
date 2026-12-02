@@ -5,8 +5,8 @@ import {
   checkTimeLimitEnd,
   createInitialGameState,
   removePlayerFromLobby,
-} from './engine/gameEngine.js';
-import { stepBot } from './engine/botAi.js';
+} from '../../shared/engine/gameEngine.js';
+import { stepBot } from '../../shared/engine/botAi.js';
 
 export interface RoomRecord {
   state: GameState;
