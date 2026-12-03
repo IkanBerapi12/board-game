@@ -24,11 +24,13 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendAuctionChat,
   sendListingChat,
   sendTradeChat,
   setGameSettings,
   startGame,
   submitListingBid,
+  surrenderPlayer,
   unmortgageProperty,
   useJailCard,
 } from '@shared/engine/gameEngine';
@@ -286,6 +288,9 @@ class PeerTransport {
       case 'game:pass_auction':
         passAuction(state, playerId);
         break;
+      case 'game:auction_chat':
+        sendAuctionChat(state, playerId, String(payload.text ?? ''));
+        break;
       case 'game:build':
         buildHouse(state, playerId, Number(payload.spaceIndex));
         break;
@@ -397,6 +402,9 @@ class PeerTransport {
         break;
       case 'game:bankrupt':
         declareBankruptcy(state, playerId);
+        break;
+      case 'game:surrender':
+        surrenderPlayer(state, playerId);
         break;
       case 'game:end_turn':
         endTurn(state, playerId);

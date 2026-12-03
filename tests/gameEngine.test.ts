@@ -15,6 +15,7 @@ import {
   declareBankruptcy,
   declineProperty,
   endTurn,
+  getAuctionMinBid,
   getUnmortgageCost,
   mortgageProperty,
   passAuction,
@@ -27,10 +28,12 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendAuctionChat,
   sendListingChat,
   sendTradeChat,
   startGame,
   submitListingBid,
+  surrenderPlayer,
   unmortgageProperty,
   useJailCard,
 } from '../shared/engine/gameEngine.js';
@@ -480,12 +483,13 @@ test('Debt resolution & bankruptcy to Bank triggers auctions, and Short Game end
   assert.equal(state.bankruptCount, 1);
   assert.equal(state.phase, 'auction'); // Bank auctions p1's 2 deeds
 
-  // Quick-resolve both auctions
+  // Quick-resolve both auctions (starting at 50% of official price)
   for (let a = 0; a < 2; a++) {
     assert.equal(state.phase, 'auction');
     const firstBidder = state.auction!.activeBidderIds[state.auction!.currentBidderIndex];
     const secondBidder = state.auction!.activeBidderIds.find((id) => id !== firstBidder)!;
-    placeBid(state, firstBidder, 50);
+    const minBid = getAuctionMinBid(state.auction!);
+    placeBid(state, firstBidder, minBid);
     passAuction(state, secondBidder);
   }
   assert.equal(state.phase, 'roll');
@@ -523,4 +527,86 @@ test('Debt resolution & bankruptcy to Bank triggers auctions, and Short Game end
   resolveDebt(s2, a1.id);
   assert.equal(a1.cash, 50);
   assert.equal(s2.phase, 'turn_end');
+});
+
+test('Surrender & creditor bankruptcy auction properties starting at 50%, pay creditor cash only, and provide per-region chat', () => {
+  // 1. Surrender mid-game auctions properties starting at 50% with dedicated chat per region
+  const s1 = setupStartedGame(3, 'standard');
+  const [p1, p2, p3] = s1.players;
+  s1.properties[39].ownerId = p2.id; // SCBD Jakarta ($400 -> 50% = $200)
+  s1.properties[1].ownerId = p2.id;  // Kota Tua ($60 -> 50% = $30)
+
+  s1.phase = 'turn_end'; // p1 finished rolling; p2 surrenders mid-turn
+  surrenderPlayer(s1, p2.id);
+  assert.equal(p2.bankrupt, true);
+  assert.equal(s1.phase, 'auction');
+  assert.equal(s1.auction!.reason, 'surrender');
+
+  // First queued property opens at 50% ($30 for index 1 or $200 for index 39 depending on property map order)
+  const firstPropIdx = s1.auction!.propertyIndex;
+  const expectedFirstMin = Math.floor((BOARD_SPACES[firstPropIdx].price ?? 0) / 2);
+  assert.equal(getAuctionMinBid(s1.auction!), expectedFirstMin);
+  assert.throws(() => placeBid(s1, p1.id, expectedFirstMin - 1));
+
+  // Dedicated per-region auction chat works
+  sendAuctionChat(s1, p1.id, 'Ini daerah bagus nih, saya tawar!');
+  sendAuctionChat(s1, p3.id, 'Silakan ambil dulu deh.');
+  assert.ok(s1.auction!.messages.some((m) => m.kind === 'chat' && m.text.includes('daerah bagus')));
+
+  // p1 bids minBid, p3 passes -> p1 wins first property and moves cleanly to second property with fresh chat
+  placeBid(s1, p1.id, expectedFirstMin);
+  passAuction(s1, p3.id);
+  assert.equal(s1.properties[firstPropIdx].ownerId, p1.id);
+  assert.equal(s1.phase, 'auction');
+  const secondPropIdx = s1.auction!.propertyIndex;
+  assert.notEqual(secondPropIdx, firstPropIdx);
+  assert.equal(
+    s1.auction!.messages.some((m) => m.text.includes('daerah bagus')),
+    false
+  );
+
+  const secondMin = getAuctionMinBid(s1.auction!);
+  const secondFirstBidder = s1.auction!.activeBidderIds[s1.auction!.currentBidderIndex];
+  const secondOtherBidder = s1.auction!.activeBidderIds.find((id) => id !== secondFirstBidder)!;
+  placeBid(s1, secondFirstBidder, secondMin);
+  passAuction(s1, secondOtherBidder);
+  assert.equal(s1.properties[secondPropIdx].ownerId, secondFirstBidder);
+  // Restores p1's turn_end phase since p1 didn't surrender
+  assert.equal(s1.phase, 'turn_end');
+
+  // 2. Bankruptcy to a creditor pays creditor cash (remaining + auction proceeds up to debt) without direct property transfer
+  const s2 = setupStartedGame(3, 'standard');
+  const [d1, c2, o3] = s2.players;
+  s2.properties[39].ownerId = d1.id; // $400 -> 50% opening bid = $200
+  d1.cash = 50;
+  const c2CashStart = c2.cash;
+  s2.phase = 'debt_resolution';
+  s2.debt = {
+    debtorId: d1.id,
+    creditorId: c2.id,
+    amount: 200,
+    reason: 'Sewa Menteng',
+    resumePhaseAfterPay: 'turn_end',
+  };
+  declareBankruptcy(s2, d1.id);
+  // $50 immediate cash paid -> $150 remaining debt
+  assert.equal(c2.cash, c2CashStart + 50);
+  assert.equal(s2.phase, 'auction');
+  assert.equal(s2.properties[39].ownerId, null);
+  assert.equal(s2.auction!.startingBid, 200);
+  assert.equal(s2.auction!.remainingDebtToCreditor, 150);
+
+  // c2 passes and o3 wins SCBD Jakarta at $220 -> c2 receives remaining $150 (total $200 rent covered), $70 stays with Bank!
+  const o3CashStart = o3.cash;
+  const firstCreditorAuctionBidder = s2.auction!.activeBidderIds[s2.auction!.currentBidderIndex];
+  if (firstCreditorAuctionBidder === c2.id) {
+    passAuction(s2, c2.id);
+    placeBid(s2, o3.id, 220);
+  } else {
+    placeBid(s2, o3.id, 220);
+    passAuction(s2, c2.id);
+  }
+  assert.equal(c2.cash, c2CashStart + 200);
+  assert.equal(o3.cash, o3CashStart - 220);
+  assert.equal(s2.properties[39].ownerId, o3.id);
 });

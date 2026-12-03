@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy, BookOpen } from 'lucide-react';
+import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy, BookOpen, Flag } from 'lucide-react';
 import { BOARD_SPACES } from '@shared/board';
 import { GameState } from '@shared/types';
 import { emitAction, leaveRoomSession, socket } from './socket';
@@ -28,6 +28,7 @@ export default function App() {
   const autoOpenListingRef = useRef(false);
   const [minimizedTradeIds, setMinimizedTradeIds] = useState<Record<string, boolean>>({});
   const [showRules, setShowRules] = useState(false);
+  const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -159,6 +160,24 @@ export default function App() {
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
             {muted ? 'Bisu' : 'Suara Aktif'}
           </button>
+          {gameState &&
+            gameState.phase !== 'lobby' &&
+            gameState.phase !== 'game_over' &&
+            myPlayer &&
+            !myPlayer.bankrupt && (
+              <button
+                className="btn btn-danger btn-sm"
+                disabled={gameState.phase === 'auction'}
+                title={
+                  gameState.phase === 'auction'
+                    ? 'Selesaikan lelang berjalan terlebih dahulu'
+                    : 'Menyerah & lelang semua daerahmu lewat Bank'
+                }
+                onClick={() => setShowSurrenderConfirm(true)}
+              >
+                <Flag size={16} /> Menyerah
+              </button>
+            )}
           {gameState && (
             <button className="btn btn-ghost btn-sm" onClick={leaveSession}>
               <LogOut size={16} /> Keluar Room
@@ -361,6 +380,41 @@ export default function App() {
                 </>
               );
             })()}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Menyerah */}
+      {gameState && showSurrenderConfirm && myPlayer && !myPlayer.bankrupt && (
+        <div className="modal-backdrop" onClick={() => setShowSurrenderConfirm(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Flag size={20} color="#ef4444" /> Konfirmasi Menyerah
+            </h3>
+            <p style={{ color: '#cbd5e1', lineHeight: 1.5 }}>
+              Kamu yakin ingin menyerah? Semua bangunanmu akan dicairkan ke Bank, dan seluruh
+              properti/daerah milikmu akan langsung dilelang oleh Bank mulai harga <strong>50%</strong>{' '}
+              kepada pemain lain yang masih bertahan.
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button
+                className="btn btn-ghost"
+                onClick={() => setShowSurrenderConfirm(false)}
+              >
+                Batal
+              </button>
+              <button
+                className="btn btn-danger"
+                onClick={() => {
+                  setShowSurrenderConfirm(false);
+                  emitAction('game:surrender', { roomId: gameState.roomId }).catch((e) =>
+                    showError(e.message)
+                  );
+                }}
+              >
+                Ya, Menyerah &amp; Lelang Daerah
+              </button>
+            </div>
           </div>
         </div>
       )}

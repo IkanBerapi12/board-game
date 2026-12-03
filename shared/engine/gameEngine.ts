@@ -15,6 +15,7 @@ import {
 } from '../board.js';
 import { CHANCE_CARDS, COMMUNITY_CHEST_CARDS } from '../cards.js';
 import {
+  AuctionState,
   ColorGroup,
   GameCard,
   GameLogEntry,
@@ -25,6 +26,7 @@ import {
   PropertyState,
   TokenId,
   TradeChatMessage,
+  TurnPhase,
 } from '../types.js';
 
 export type RngFn = () => number;
@@ -930,11 +932,24 @@ export function declineProperty(state: GameState, playerId: string): void {
   startAuction(state, player.position, 'declined', []);
 }
 
+export function getAuctionMinBid(auction: AuctionState): number {
+  return auction.highestBid > 0
+    ? auction.highestBid + 1
+    : Math.max(1, auction.startingBid);
+}
+
+interface StartAuctionOptions {
+  proceedsCreditorId?: string | null;
+  remainingDebtToCreditor?: number;
+  resumePhaseAfterAuction?: TurnPhase;
+}
+
 function startAuction(
   state: GameState,
   propertyIndex: number,
-  reason: 'declined' | 'bankruptcy',
-  queuedPropertyIndices: number[]
+  reason: 'declined' | 'bankruptcy' | 'surrender',
+  queuedPropertyIndices: number[],
+  options: StartAuctionOptions = {}
 ): void {
   const active = getActivePlayers(state);
   if (active.length === 0) {
@@ -951,18 +966,45 @@ function startAuction(
   }
 
   const space = BOARD_SPACES[propertyIndex];
+  const isBankLiquidation = reason === 'bankruptcy' || reason === 'surrender';
+  const startingBid = isBankLiquidation
+    ? Math.max(1, space.mortgage ?? Math.floor((space.price ?? 0) / 2))
+    : 1;
+
+  const openingText = isBankLiquidation
+    ? `Lelang aset ${space.name} dibuka mulai $${startingBid} (50% harga resmi). Penawaran tertinggi menang setelah lawan klik Lewati.`
+    : `Lelang ${space.name} dibuka mulai $${startingBid}. Silakan ajukan tawaran atau klik Lewati.`;
+
   state.auction = {
     propertyIndex,
     reason,
+    startingBid,
+    proceedsCreditorId: options.proceedsCreditorId ?? null,
+    remainingDebtToCreditor: options.remainingDebtToCreditor ?? 0,
+    resumePhaseAfterAuction: options.resumePhaseAfterAuction,
     highestBid: 0,
     highestBidderId: null,
     activeBidderIds: orderedIds,
     passedPlayerIds: [],
     currentBidderIndex: 0,
     queuedPropertyIndices,
+    messages: [
+      {
+        id: nextId('amsg'),
+        senderId: 'bank',
+        senderName: 'Bank',
+        kind: 'system',
+        text: openingText,
+        createdAt: Date.now(),
+      },
+    ],
   };
   state.phase = 'auction';
-  addLog(state, 'property', `Lelang dimulai untuk ${space.name} (harga resmi $${space.price}).`);
+  addLog(
+    state,
+    'property',
+    `Lelang dimulai untuk ${space.name} (harga resmi $${space.price}, buka $${startingBid}).`
+  );
 }
 
 function advanceAuctionBidderOrFinish(state: GameState): void {
@@ -1012,6 +1054,22 @@ function finalizeAuctionWin(state: GameState): void {
   prop.mortgaged = false;
   prop.houses = 0;
 
+  if (auction.proceedsCreditorId && (auction.remainingDebtToCreditor ?? 0) > 0) {
+    const creditor = state.players.find(
+      (p) => p.id === auction.proceedsCreditorId && !p.bankrupt
+    );
+    if (creditor) {
+      const toCreditor = Math.min(auction.highestBid, auction.remainingDebtToCreditor!);
+      creditor.cash += toCreditor;
+      auction.remainingDebtToCreditor = (auction.remainingDebtToCreditor ?? 0) - toCreditor;
+      addLog(
+        state,
+        'money',
+        `${creditor.name} menerima $${toCreditor} dari hasil lelang ${space.name} untuk melunasi utang sewa.`
+      );
+    }
+  }
+
   addLog(
     state,
     'property',
@@ -1026,18 +1084,23 @@ function proceedAfterAuction(state: GameState): void {
 
   const nextProp = auction.queuedPropertyIndices.shift();
   if (nextProp !== undefined) {
-    startAuction(state, nextProp, auction.reason, auction.queuedPropertyIndices);
+    startAuction(state, nextProp, auction.reason, auction.queuedPropertyIndices, {
+      proceedsCreditorId: auction.proceedsCreditorId,
+      remainingDebtToCreditor: auction.remainingDebtToCreditor,
+      resumePhaseAfterAuction: auction.resumePhaseAfterAuction,
+    });
     return;
   }
 
-  const wasBankruptcy = auction.reason === 'bankruptcy';
+  const wasLiquidation = auction.reason === 'bankruptcy' || auction.reason === 'surrender';
+  const resumePhase = auction.resumePhaseAfterAuction;
   state.auction = null;
 
-  if (wasBankruptcy) {
+  if (wasLiquidation) {
     if (getCurrentPlayer(state).bankrupt) {
       advanceToNextPlayer(state);
     } else {
-      state.phase = 'roll';
+      state.phase = resumePhase ?? 'roll';
     }
   } else {
     state.phase = 'turn_end';
@@ -1057,7 +1120,7 @@ export function placeBid(
   if (currentBidderId !== playerId) throw new Error('Bukan giliranmu menawar');
 
   const player = getPlayer(state, playerId);
-  const minBid = Math.max(1, auction.highestBid + 1);
+  const minBid = getAuctionMinBid(auction);
   if (!Number.isInteger(amount) || amount < minBid) {
     throw new Error(`Tawaran minimal $${minBid}`);
   }
@@ -1067,10 +1130,22 @@ export function placeBid(
 
   auction.highestBid = amount;
   auction.highestBidderId = playerId;
+  const space = BOARD_SPACES[auction.propertyIndex];
+  auction.messages.push({
+    id: nextId('amsg'),
+    senderId: player.id,
+    senderName: player.name,
+    kind: 'system',
+    text: `${player.name} menawar $${amount} untuk ${space.name}.`,
+    createdAt: Date.now(),
+  });
+  if (auction.messages.length > 80) {
+    auction.messages.splice(0, auction.messages.length - 80);
+  }
   addLog(
     state,
     'property',
-    `${player.name} menawar $${amount} untuk ${BOARD_SPACES[auction.propertyIndex].name}.`
+    `${player.name} menawar $${amount} untuk ${space.name}.`
   );
   advanceAuctionBidderOrFinish(state);
 }
@@ -1087,8 +1162,47 @@ export function passAuction(state: GameState, playerId: string): void {
     auction.passedPlayerIds.push(playerId);
   }
   const player = getPlayer(state, playerId);
+  auction.messages.push({
+    id: nextId('amsg'),
+    senderId: player.id,
+    senderName: player.name,
+    kind: 'system',
+    text: `${player.name} memilih Lewati (mundur dari lelang ini).`,
+    createdAt: Date.now(),
+  });
+  if (auction.messages.length > 80) {
+    auction.messages.splice(0, auction.messages.length - 80);
+  }
   addLog(state, 'info', `${player.name} melewati (pass) lelang.`);
   advanceAuctionBidderOrFinish(state);
+}
+
+export function sendAuctionChat(
+  state: GameState,
+  playerId: string,
+  text: string
+): void {
+  if (state.phase !== 'auction' || !state.auction) {
+    throw new Error('Tidak ada lelang yang aktif');
+  }
+  const player = getPlayer(state, playerId);
+  if (player.bankrupt) {
+    throw new Error('Pemain yang sudah bangkrut tidak dapat mengirim chat lelang');
+  }
+  const clean = text.trim().slice(0, 240);
+  if (!clean) throw new Error('Pesan tidak boleh kosong');
+
+  state.auction.messages.push({
+    id: nextId('amsg'),
+    senderId: player.id,
+    senderName: player.name,
+    kind: 'chat',
+    text: clean,
+    createdAt: Date.now(),
+  });
+  if (state.auction.messages.length > 80) {
+    state.auction.messages.splice(0, state.auction.messages.length - 80);
+  }
 }
 
 export function buildHouse(
@@ -2050,37 +2164,26 @@ function debtorIdFromDebt(debt: { debtorId: string }): string {
   return debt.debtorId;
 }
 
-export function declareBankruptcy(state: GameState, playerId: string): void {
-  if (state.phase !== 'debt_resolution' || !state.debt) {
-    throw new Error('Hanya bisa menyatakan bangkrut saat penyelesaian utang');
-  }
-  const debt = state.debt;
-  if (debt.debtorId !== playerId) throw new Error('Bukan utangmu');
-
-  const debtor = getPlayer(state, playerId);
+function liquidatePlayerForBankAuction(state: GameState, player: PlayerState): number[] {
   const housesPerHotel = getHousesNeededForHotel(state.mode);
-  debtor.bankrupt = true;
-  state.bankruptCount += 1;
-  state.debt = null;
 
-  // Cancel any active trades and listings involving bankrupt player
   for (const t of state.pendingTrades) {
-    if (t.status === 'negotiating' && (t.partyAId === debtor.id || t.partyBId === debtor.id)) {
+    if (t.status === 'negotiating' && (t.partyAId === player.id || t.partyBId === player.id)) {
       t.status = 'cancelled';
     }
   }
   for (const l of state.tradeListings) {
     if (l.status === 'open') {
-      if (l.sellerId === debtor.id) {
+      if (l.sellerId === player.id) {
         l.status = 'cancelled';
       } else {
-        l.bids = l.bids.filter((b) => b.bidderId !== debtor.id);
+        l.bids = l.bids.filter((b) => b.bidderId !== player.id);
       }
     }
   }
 
   const ownedIndices = Object.values(state.properties)
-    .filter((p) => p.ownerId === debtor.id)
+    .filter((p) => p.ownerId === player.id)
     .map((p) => p.spaceIndex);
 
   // Convert buildings to Bank at 50% (Rulebook p.6)
@@ -2090,81 +2193,67 @@ export function declareBankruptcy(state: GameState, playerId: string): void {
     if (prop.houses > 0 && space.houseCost) {
       const half = Math.floor(space.houseCost / 2);
       if (prop.houses === 5) {
-        debtor.cash += half * (housesPerHotel + 1);
+        player.cash += half * (housesPerHotel + 1);
         state.bankHotels += 1;
       } else {
-        debtor.cash += half * prop.houses;
+        player.cash += half * prop.houses;
         state.bankHouses += prop.houses;
       }
       prop.houses = 0;
     }
   }
 
+  // Return GOOJF cards to their decks
+  while (player.getOutOfJailCards.length > 0) {
+    const deckType = player.getOutOfJailCards.pop()!;
+    const card =
+      deckType === 'chance'
+        ? CHANCE_CARDS.find((c) => c.action.kind === 'get_out_of_jail_free')!
+        : COMMUNITY_CHEST_CARDS.find((c) => c.action.kind === 'get_out_of_jail_free')!;
+    if (deckType === 'chance') state.chanceDeck.push(card);
+    else state.communityChestDeck.push(card);
+  }
+
+  // Clear ownership so all properties enter Bank Auction cleanly
+  for (const idx of ownedIndices) {
+    state.properties[idx].ownerId = null;
+    state.properties[idx].mortgaged = false;
+    state.properties[idx].houses = 0;
+  }
+
+  return ownedIndices;
+}
+
+export function declareBankruptcy(state: GameState, playerId: string): void {
+  if (state.phase !== 'debt_resolution' || !state.debt) {
+    throw new Error('Hanya bisa menyatakan bangkrut saat penyelesaian utang');
+  }
+  const debt = state.debt;
+  if (debt.debtorId !== playerId) throw new Error('Bukan utangmu');
+
+  const debtor = getPlayer(state, playerId);
+  debtor.bankrupt = true;
+  state.bankruptCount += 1;
+  state.debt = null;
+
+  const ownedIndices = liquidatePlayerForBankAuction(state, debtor);
+
   if (debt.creditorId && debt.creditorId !== '__EACH_PLAYER__') {
     const creditor = getPlayer(state, debt.creditorId);
-    const cashTransferred = Math.max(0, debtor.cash);
-    creditor.cash += cashTransferred;
+    const cashAvailable = Math.max(0, debtor.cash);
+    const cashPaidToCreditor = Math.min(cashAvailable, debt.amount);
+    creditor.cash += cashPaidToCreditor;
+    const remainingDebt = Math.max(0, debt.amount - cashPaidToCreditor);
     debtor.cash = 0;
-
-    while (debtor.getOutOfJailCards.length > 0) {
-      creditor.getOutOfJailCards.push(debtor.getOutOfJailCards.pop()!);
-    }
-
-    const mortgagedTransferred: number[] = [];
-    for (const idx of ownedIndices) {
-      const prop = state.properties[idx];
-      prop.ownerId = creditor.id;
-      if (prop.mortgaged) {
-        mortgagedTransferred.push(idx);
-        const fee = Math.ceil((BOARD_SPACES[idx].mortgage ?? 0) / 10);
-        creditor.cash = Math.max(0, creditor.cash - fee);
-      }
-    }
-
-    if (mortgagedTransferred.length > 0) {
-      state.pendingMortgageTransfers.push({
-        playerId: creditor.id,
-        propertyIndices: mortgagedTransferred,
-        fromReason: 'bankruptcy',
-      });
-    }
 
     addLog(
       state,
       'alert',
-      `${debtor.name} menyatakan BANGKRUT kepada ${creditor.name}! Seluruh aset ($${cashTransferred}, ${ownedIndices.length} properti) berpindah tangan.`
-    );
-
-    if (checkEndConditionsAfterBankruptcy(state)) return;
-    advanceToNextPlayer(state);
-  } else {
-    // Bankrupt to Bank (or multiple players): Bank takes cash, returns GOOJF cards, auctions properties
-    if (debt.creditorId === '__EACH_PLAYER__' && debtor.cash > 0) {
-      const others = getActivePlayers(state);
-      const share = Math.floor(debtor.cash / Math.max(1, others.length));
-      for (const o of others) o.cash += share;
-    }
-    debtor.cash = 0;
-    while (debtor.getOutOfJailCards.length > 0) {
-      const deckType = debtor.getOutOfJailCards.pop()!;
-      const card =
-        deckType === 'chance'
-          ? CHANCE_CARDS.find((c) => c.action.kind === 'get_out_of_jail_free')!
-          : COMMUNITY_CHEST_CARDS.find((c) => c.action.kind === 'get_out_of_jail_free')!;
-      if (deckType === 'chance') state.chanceDeck.push(card);
-      else state.communityChestDeck.push(card);
-    }
-
-    for (const idx of ownedIndices) {
-      state.properties[idx].ownerId = null;
-      state.properties[idx].mortgaged = false;
-      state.properties[idx].houses = 0;
-    }
-
-    addLog(
-      state,
-      'alert',
-      `${debtor.name} menyatakan BANGKRUT kepada Bank!${ownedIndices.length > 0 ? ' Properti akan dilelang.' : ''}`
+      `${debtor.name} menyatakan BANGKRUT kepada ${creditor.name}! Membayar $${cashPaidToCreditor} tunai${
+        ownedIndices.length > 0
+          ? `, dan ${ownedIndices.length} properti dilelang Bank (mulai 50%) untuk melunasi sisa utang.`
+          : '.'
+      }`
     );
 
     if (checkEndConditionsAfterBankruptcy(state)) return;
@@ -2172,10 +2261,89 @@ export function declareBankruptcy(state: GameState, playerId: string): void {
     if (ownedIndices.length > 0) {
       const first = ownedIndices[0];
       const rest = ownedIndices.slice(1);
-      startAuction(state, first, 'bankruptcy', rest);
+      startAuction(state, first, 'bankruptcy', rest, {
+        proceedsCreditorId: creditor.id,
+        remainingDebtToCreditor: remainingDebt,
+        resumePhaseAfterAuction: 'roll',
+      });
     } else {
       advanceToNextPlayer(state);
     }
+  } else {
+    // Bankrupt to Bank (or multiple players): Bank takes cash and auctions properties at 50%
+    if (debt.creditorId === '__EACH_PLAYER__' && debtor.cash > 0) {
+      const others = getActivePlayers(state);
+      const share = Math.floor(debtor.cash / Math.max(1, others.length));
+      for (const o of others) o.cash += share;
+    }
+    debtor.cash = 0;
+
+    addLog(
+      state,
+      'alert',
+      `${debtor.name} menyatakan BANGKRUT kepada Bank!${
+        ownedIndices.length > 0 ? ' Properti akan dilelang mulai 50%.' : ''
+      }`
+    );
+
+    if (checkEndConditionsAfterBankruptcy(state)) return;
+
+    if (ownedIndices.length > 0) {
+      const first = ownedIndices[0];
+      const rest = ownedIndices.slice(1);
+      startAuction(state, first, 'bankruptcy', rest, { resumePhaseAfterAuction: 'roll' });
+    } else {
+      advanceToNextPlayer(state);
+    }
+  }
+}
+
+export function surrenderPlayer(state: GameState, playerId: string): void {
+  if (state.phase === 'lobby' || state.phase === 'game_over') {
+    throw new Error('Tidak bisa menyerah pada fase ini');
+  }
+  if (state.phase === 'debt_resolution' && state.debt?.debtorId === playerId) {
+    declareBankruptcy(state, playerId);
+    return;
+  }
+  if (state.phase === 'debt_resolution') {
+    throw new Error('Tunggu penyelesaian utang pemain lain selesai terlebih dahulu');
+  }
+  if (state.phase === 'auction') {
+    throw new Error('Selesaikan lelang yang sedang berjalan terlebih dahulu sebelum menyerah');
+  }
+
+  const player = getPlayer(state, playerId);
+  if (player.bankrupt) throw new Error('Pemain sudah keluar dari permainan');
+
+  const prevPhase = state.phase;
+  const isCurrent = getCurrentPlayer(state).id === player.id;
+
+  player.bankrupt = true;
+  state.bankruptCount += 1;
+  const ownedIndices = liquidatePlayerForBankAuction(state, player);
+  player.cash = 0;
+
+  addLog(
+    state,
+    'alert',
+    `${player.name} memutuskan MENYERAH!${
+      ownedIndices.length > 0
+        ? ` ${ownedIndices.length} properti dilelang Bank mulai 50%.`
+        : ''
+    }`
+  );
+
+  if (checkEndConditionsAfterBankruptcy(state)) return;
+
+  if (ownedIndices.length > 0) {
+    const first = ownedIndices[0];
+    const rest = ownedIndices.slice(1);
+    startAuction(state, first, 'surrender', rest, {
+      resumePhaseAfterAuction: isCurrent ? 'roll' : prevPhase,
+    });
+  } else if (isCurrent) {
+    advanceToNextPlayer(state);
   }
 }
 

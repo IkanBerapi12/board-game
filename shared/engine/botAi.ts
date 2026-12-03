@@ -7,6 +7,7 @@ import {
   declareBankruptcy,
   declineProperty,
   endTurn,
+  getAuctionMinBid,
   getCurrentPlayer,
   getHousesNeededForHotel,
   groupHasAnyBuildings,
@@ -310,12 +311,13 @@ export function stepBot(state: GameState): boolean {
     const bidder = state.players.find((p) => p.id === bidderId);
     if (!bidder || !bidder.isBot) return false;
 
+    const minBid = getAuctionMinBid(state.auction);
     const maxBid = getBotMaxBid(state, bidder, state.auction.propertyIndex);
-    const nextBid = Math.max(10, state.auction.highestBid + 10);
+    const nextBid = Math.max(minBid, state.auction.highestBid + 10);
     if (nextBid <= maxBid && bidder.cash >= nextBid) {
       placeBid(state, bidder.id, nextBid);
-    } else if (state.auction.highestBid + 1 <= maxBid && bidder.cash >= state.auction.highestBid + 1) {
-      placeBid(state, bidder.id, state.auction.highestBid + 1);
+    } else if (minBid <= maxBid && bidder.cash >= minBid) {
+      placeBid(state, bidder.id, minBid);
     } else {
       passAuction(state, bidder.id);
     }

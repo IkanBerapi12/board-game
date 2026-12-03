@@ -107,14 +107,23 @@ export type TurnPhase =
 
 export interface AuctionState {
   propertyIndex: number;
-  reason: 'declined' | 'bankruptcy';
+  reason: 'declined' | 'bankruptcy' | 'surrender';
+  /** Minimum first bid ($1 for declined, 50% of official price for bankruptcy/surrender) */
+  startingBid: number;
+  /** Creditor receiving auction proceeds up to remaining unpaid debt */
+  proceedsCreditorId?: string | null;
+  remainingDebtToCreditor?: number;
+  /** Phase to return to after auction finishes when current player is not bankrupt */
+  resumePhaseAfterAuction?: TurnPhase;
   highestBid: number;
   highestBidderId: string | null;
   activeBidderIds: string[];
   passedPlayerIds: string[];
   currentBidderIndex: number;
-  /** Remaining properties to auction if bankrupted to Bank */
+  /** Remaining properties to auction if bankrupted/surrendered */
   queuedPropertyIndices: number[];
+  /** Dedicated per-region auction chat & event log */
+  messages: TradeChatMessage[];
 }
 
 export interface DebtState {

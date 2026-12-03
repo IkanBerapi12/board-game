@@ -117,7 +117,7 @@ export const RulesGuideModal: React.FC<RulesGuideModalProps> = ({ onClose }) => 
           {tab === 'mode' && (
             <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
               <li>
-                <strong>Utang &amp; Bangkrut:</strong> Jika uangmu kurang untuk membayar sewa/pajak/denda, jual bangunan, gadai properti, atau lakukan Trade untuk mengumpulkan dana. Jika tetap tidak sanggup, nyatakan <strong>Bangkrut</strong> (aset diserahkan ke kreditur atau dilelang oleh Bank).
+                <strong>Utang, Bangkrut &amp; Menyerah:</strong> Jika uangmu kurang untuk membayar sewa/pajak/denda, jual bangunan, gadai properti, atau lakukan Trade untuk mengumpulkan dana. Jika tetap tidak sanggup, nyatakan <strong>Bangkrut</strong> — atau kapan saja tekan <strong>Menyerah</strong>. Seluruh daerah pemain yang bangkrut atau menyerah akan masuk <strong>Lelang Bank mulai 50% harga resmi</strong> (lengkap dengan Room Chat per daerah); jika bangkrut karena utang sewa ke pemain lain, hasil lelang dipakai membayar sisa utang ke kreditur.
               </li>
               <li>
                 <strong>Mode Standar:</strong> 4 rumah per petak sebelum bisa upgrade ke Hotel. Pemain terakhir yang tidak bangkrut menjadi pemenang.

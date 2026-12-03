@@ -25,11 +25,13 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendAuctionChat,
   sendListingChat,
   sendTradeChat,
   setGameSettings,
   startGame,
   submitListingBid,
+  surrenderPlayer,
   unmortgageProperty,
   useJailCard,
 } from '../../shared/engine/gameEngine.js';
@@ -215,6 +217,15 @@ io.on('connection', (socket) => {
       passAuction(state, playerId);
     });
   });
+
+  socket.on(
+    'game:auction_chat',
+    (payload: { roomId: string; text: string }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        sendAuctionChat(state, playerId, payload.text);
+      });
+    }
+  );
 
   socket.on('game:build', (payload: { roomId: string; spaceIndex: number }, ack?: AckFn) => {
     withAction(socket.id, payload.roomId, ack, (state, playerId) => {
@@ -434,6 +445,12 @@ io.on('connection', (socket) => {
   socket.on('game:bankrupt', (payload: { roomId: string }, ack?: AckFn) => {
     withAction(socket.id, payload.roomId, ack, (state, playerId) => {
       declareBankruptcy(state, playerId);
+    });
+  });
+
+  socket.on('game:surrender', (payload: { roomId: string }, ack?: AckFn) => {
+    withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+      surrenderPlayer(state, playerId);
     });
   });
 
