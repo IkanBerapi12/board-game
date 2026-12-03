@@ -438,6 +438,23 @@ test('Bursa Lelang Tukar allows multiple competing buyers to bid properties & ca
   const listing2 = createTradeListing(state, p1.id, [5]);
   cancelTradeListing(state, listing2.id, p1.id);
   assert.equal(listing2.status, 'cancelled');
+
+  // Pure cash listing in Bursa where a buyer bids their property (daerah)
+  state.properties[39].ownerId = p2.id;
+  const p1CashBefore = p1.cash;
+  const p2CashBefore = p2.cash;
+  const cashListing = createTradeListing(state, p1.id, [], 'Cari properti bebas dengan tunai', 200);
+  assert.equal(cashListing.offerCash, 200);
+  assert.deepEqual(cashListing.propertyIndices, []);
+
+  submitListingBid(state, cashListing.id, p2.id, 0, [39], 0, 'Tawar Boardwalk saya!');
+  const cashBid = cashListing.bids[0];
+  acceptListingBid(state, cashListing.id, p1.id, cashBid.id);
+
+  assert.equal(cashListing.status, 'completed');
+  assert.equal(state.properties[39].ownerId, p1.id);
+  assert.equal(p1.cash, p1CashBefore - 200);
+  assert.equal(p2.cash, p2CashBefore + 200);
 });
 
 test('Debt resolution & bankruptcy to Bank triggers auctions, and Short Game ends on 2nd bankruptcy', () => {

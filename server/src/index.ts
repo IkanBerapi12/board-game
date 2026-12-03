@@ -326,9 +326,23 @@ io.on('connection', (socket) => {
 
   socket.on(
     'game:create_listing',
-    (payload: { roomId: string; propertyIndices: number[]; askingNote?: string }, ack?: AckFn) => {
+    (
+      payload: {
+        roomId: string;
+        propertyIndices: number[];
+        askingNote?: string;
+        offerCash?: number;
+      },
+      ack?: AckFn
+    ) => {
       withAction(socket.id, payload.roomId, ack, (state, playerId) => {
-        createTradeListing(state, playerId, payload.propertyIndices, payload.askingNote);
+        createTradeListing(
+          state,
+          playerId,
+          payload.propertyIndices,
+          payload.askingNote,
+          payload.offerCash ?? 0
+        );
       });
     }
   );

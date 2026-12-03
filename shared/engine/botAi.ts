@@ -229,12 +229,62 @@ export function stepBot(state: GameState): boolean {
     );
     if (!candidateBot) continue;
 
-    const listedValue = listing.propertyIndices.reduce(
-      (sum, idx) => sum + (BOARD_SPACES[idx].price ?? 0),
-      0
-    );
+    const listedValue =
+      (listing.offerCash ?? 0) +
+      listing.propertyIndices.reduce(
+        (sum, idx) => sum + (BOARD_SPACES[idx].price ?? 0),
+        0
+      );
+
+    // Cari properti cadangan milik bot (bukan monopoli penuh, bebas bangunan) yang bisa ditukar
+    const spareProps = Object.values(state.properties)
+      .filter((pr) => {
+        if (pr.ownerId !== candidateBot.id || pr.houses > 0) return false;
+        const sp = BOARD_SPACES[pr.spaceIndex];
+        if (sp.colorGroup && ownsFullColorGroup(state, candidateBot.id, sp.colorGroup)) {
+          return false;
+        }
+        if (sp.colorGroup && groupHasAnyBuildings(state, sp.colorGroup)) return false;
+        return true;
+      })
+      .map((pr) => ({
+        index: pr.spaceIndex,
+        name: BOARD_SPACES[pr.spaceIndex].name,
+        price: BOARD_SPACES[pr.spaceIndex].price ?? 0,
+      }))
+      .sort((a, b) => a.price - b.price);
+
     const maxCashOffer = Math.max(0, candidateBot.cash - 220);
-    if (maxCashOffer >= Math.max(40, Math.floor(listedValue * 0.6))) {
+
+    // Jika penjual hanya menawarkan uang tunai, atau bot punya properti cadangan sepadan, tawarkan daerah!
+    const matchingSpare = spareProps.find((sp) => sp.price <= listedValue * 1.15);
+    if (matchingSpare && (listing.propertyIndices.length === 0 || spareProps.length > 0)) {
+      const topUpCash = Math.max(
+        0,
+        Math.min(maxCashOffer, Math.floor(listedValue - matchingSpare.price))
+      );
+      try {
+        submitListingBid(
+          state,
+          listing.id,
+          candidateBot.id,
+          topUpCash,
+          [matchingSpare.index],
+          0,
+          topUpCash > 0
+            ? `Saya tawar tukar ${matchingSpare.name} + $${topUpCash}!`
+            : `Saya tawar tukar dengan ${matchingSpare.name}!`
+        );
+        return true;
+      } catch {
+        // fallback to cash bid
+      }
+    }
+
+    if (
+      listing.propertyIndices.length > 0 &&
+      maxCashOffer >= Math.max(40, Math.floor(listedValue * 0.6))
+    ) {
       const offerCash = Math.min(maxCashOffer, Math.floor(listedValue * 1.05));
       try {
         submitListingBid(

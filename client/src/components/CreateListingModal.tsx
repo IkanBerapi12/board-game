@@ -19,7 +19,9 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
   onClose,
   onError,
 }) => {
+  const me = gameState.players.find((p) => p.id === myPlayerId)!;
   const [selectedProps, setSelectedProps] = useState<number[]>([]);
+  const [offerCash, setOfferCash] = useState(0);
   const [askingNote, setAskingNote] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -35,14 +37,15 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedProps.length === 0) {
-      return onError('Pilih minimal 1 daerah/properti untuk ditawarkan');
+    if (selectedProps.length === 0 && offerCash <= 0) {
+      return onError('Tawarkan minimal 1 daerah/properti atau uang tunai');
     }
     setBusy(true);
     try {
       await emitAction('game:create_listing', {
         roomId: gameState.roomId,
         propertyIndices: selectedProps,
+        offerCash,
         askingNote: askingNote.trim() || undefined,
       });
       onCreated();
@@ -74,19 +77,19 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
         </div>
 
         <p style={{ marginTop: 0, fontSize: '0.84rem', color: '#94a3b8' }}>
-          Pilih daerah milikmu untuk ditawarkan ke <strong>semua pemain</strong>. Pembeli lain
-          bisa saling bersaing menawar dengan uang maupun properti mereka!
+          Tawarkan <strong>daerah</strong> dan/atau <strong>uang tunai</strong> milikmu ke semua
+          pemain. Pemain lain bisa saling bersaing menawar dengan uang maupun daerah mereka!
         </p>
 
         <form onSubmit={submit}>
           <div className="form-group">
-            <label>Daerah / Properti yang Ditawarkan (Tanpa Bangunan)</label>
+            <label>Daerah / Properti yang Kamu Tawarkan (Tanpa Bangunan)</label>
             <div
               className="panel-card"
               style={{
                 background: '#0e172a',
                 padding: 10,
-                maxHeight: 200,
+                maxHeight: 180,
                 overflowY: 'auto',
                 display: 'grid',
                 gap: 6,
@@ -94,7 +97,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
             >
               {myProperties.length === 0 && (
                 <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                  Kamu belum memiliki properti bebas bangunan yang bisa dilelang tukar.
+                  Kamu belum memiliki properti bebas bangunan. Kamu masih bisa menawarkan uang tunai di bawah untuk mencari daerah!
                 </span>
               )}
               {myProperties.map((p) => {
@@ -135,7 +138,21 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           </div>
 
           <div className="form-group">
-            <label>Catatan / Harga Harapan (opsional)</label>
+            <label>Uang Tunai yang Kamu Tawarkan (maks ${me.cash}, opsional jika ada daerah)</label>
+            <input
+              type="number"
+              className="input"
+              min={0}
+              max={me.cash}
+              value={offerCash}
+              onChange={(e) =>
+                setOfferCash(Math.max(0, Math.min(me.cash, Number(e.target.value))))
+              }
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Catatan / Daerah yang Dicari (opsional)</label>
             <input
               className="input"
               placeholder="cth. Tukar sama komplek oranye atau minimal $250 ya!"
@@ -148,7 +165,7 @@ export const CreateListingModal: React.FC<CreateListingModalProps> = ({
           <button
             className="btn btn-warning"
             type="submit"
-            disabled={busy || selectedProps.length === 0}
+            disabled={busy || (selectedProps.length === 0 && offerCash <= 0)}
             style={{ width: '100%' }}
           >
             Pasang di Bursa Lelang Tukar

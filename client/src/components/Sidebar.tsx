@@ -202,7 +202,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <Store size={16} color="#facc15" /> Bursa Lelang Tukar ({openListings.length})
           </h3>
           {openListings.map((l) => {
-            const propsLabel = l.propertyIndices.map((i) => BOARD_SPACES[i]?.name).join(' + ');
+            const parts: string[] = [];
+            if ((l.offerCash ?? 0) > 0) parts.push(`$${l.offerCash}`);
+            for (const i of l.propertyIndices) {
+              if (BOARD_SPACES[i]) parts.push(BOARD_SPACES[i].name);
+            }
+            const propsLabel = parts.join(' + ');
             const isMine = l.sellerId === myPlayerId;
             return (
               <div key={l.id} className="panel-card" style={{ background: '#0e172a', padding: 10, marginBottom: 8 }}>

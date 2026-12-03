@@ -165,6 +165,7 @@ export interface TradeListing {
   id: string;
   sellerId: string;
   sellerName: string;
+  offerCash: number;
   propertyIndices: number[];
   askingNote?: string;
   bids: TradeListingBid[];

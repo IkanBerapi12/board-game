@@ -141,6 +141,14 @@ export const ListingRoomModal: React.FC<ListingRoomModalProps> = ({
               <span>{listing.sellerName}</span>
             </h3>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+              {(listing.offerCash ?? 0) > 0 && (
+                <span
+                  className="pill"
+                  style={{ borderLeft: '5px solid #22c55e', background: '#0e172a', color: '#4ade80' }}
+                >
+                  Uang Tunai: ${listing.offerCash}
+                </span>
+              )}
               {listing.propertyIndices.map((idx) => {
                 const sp = BOARD_SPACES[idx];
                 const bar = sp.colorGroup ? COLOR_GROUP_HEX[sp.colorGroup] : '#64748b';
@@ -233,97 +241,103 @@ export const ListingRoomModal: React.FC<ListingRoomModalProps> = ({
                 onSubmit={submitBid}
               >
                 <h4 style={{ margin: '0 0 8px' }}>
-                  {myExistingBid ? 'Ubah / Naikkan Tawaranmu' : 'Ajukan Tawaranmu'}
+                  {myExistingBid ? 'Ubah / Naikkan Tawaranmu' : 'Ajukan Tawaran (Uang &/atau Daerah)'}
                 </h4>
-                <div className="form-group" style={{ marginBottom: 8 }}>
-                  <label>Uang Tunai (maks ${me.cash})</label>
-                  <input
-                    type="number"
-                    className="input"
-                    min={0}
-                    max={me.cash}
-                    value={bidCash}
-                    onChange={(e) =>
-                      setBidCash(Math.max(0, Math.min(me.cash, Number(e.target.value))))
-                    }
-                  />
-                  <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
-                    {[-50, 25, 50, 100].map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ padding: '2px 7px', fontSize: '0.72rem' }}
-                        onClick={() =>
-                          setBidCash((prev) => Math.max(0, Math.min(me.cash, prev + d)))
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
+                  <div>
+                    <div className="form-group" style={{ marginBottom: 6 }}>
+                      <label>Uang Tunai (maks ${me.cash})</label>
+                      <input
+                        type="number"
+                        className="input"
+                        min={0}
+                        max={me.cash}
+                        value={bidCash}
+                        onChange={(e) =>
+                          setBidCash(Math.max(0, Math.min(me.cash, Number(e.target.value))))
                         }
-                      >
-                        {d > 0 ? `+$${d}` : `-$${Math.abs(d)}`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                      />
+                      <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
+                        {[-50, 25, 50, 100].map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            style={{ padding: '2px 7px', fontSize: '0.72rem' }}
+                            onClick={() =>
+                              setBidCash((prev) => Math.max(0, Math.min(me.cash, prev + d)))
+                            }
+                          >
+                            {d > 0 ? `+$${d}` : `-$${Math.abs(d)}`}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
 
-                {me.getOutOfJailCards.length > 0 && (
-                  <div className="form-group" style={{ marginBottom: 8 }}>
-                    <label>Kartu Bebas Penjara (maks {me.getOutOfJailCards.length})</label>
-                    <input
-                      type="number"
-                      className="input"
-                      min={0}
-                      max={me.getOutOfJailCards.length}
-                      value={bidJail}
-                      onChange={(e) =>
-                        setBidJail(
-                          Math.max(0, Math.min(me.getOutOfJailCards.length, Number(e.target.value)))
-                        )
-                      }
-                    />
-                  </div>
-                )}
-
-                <div className="form-group" style={{ marginBottom: 10 }}>
-                  <label>Tawarkan Daerahmu (Tanpa Bangunan)</label>
-                  <div style={{ maxHeight: 110, overflowY: 'auto', display: 'grid', gap: 4 }}>
-                    {myEligibleProps.length === 0 && (
-                      <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
-                        Tidak ada properti bebas bangunan
-                      </span>
+                    {me.getOutOfJailCards.length > 0 && (
+                      <div className="form-group" style={{ marginBottom: 0 }}>
+                        <label>Kartu Bebas Penjara (maks {me.getOutOfJailCards.length})</label>
+                        <input
+                          type="number"
+                          className="input"
+                          min={0}
+                          max={me.getOutOfJailCards.length}
+                          value={bidJail}
+                          onChange={(e) =>
+                            setBidJail(
+                              Math.max(0, Math.min(me.getOutOfJailCards.length, Number(e.target.value)))
+                            )
+                          }
+                        />
+                      </div>
                     )}
-                    {myEligibleProps.map((p) => {
-                      const sp = BOARD_SPACES[p.spaceIndex];
-                      const bar = sp.colorGroup ? COLOR_GROUP_HEX[sp.colorGroup] : '#64748b';
-                      return (
-                        <label
-                          key={p.spaceIndex}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            fontSize: '0.8rem',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={bidProps.includes(p.spaceIndex)}
-                            onChange={() => toggleProp(p.spaceIndex)}
-                          />
-                          <span
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: 6 }}>
+                      Tawarkan Daerahmu ({myEligibleProps.length})
+                    </label>
+                    <div style={{ maxHeight: 130, overflowY: 'auto', display: 'grid', gap: 4, background: '#0b1322', padding: 8, borderRadius: 8, border: '1px solid #2b3e63' }}>
+                      {myEligibleProps.length === 0 && (
+                        <span style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                          Belum punya properti bebas bangunan
+                        </span>
+                      )}
+                      {myEligibleProps.map((p) => {
+                        const sp = BOARD_SPACES[p.spaceIndex];
+                        const bar = sp.colorGroup ? COLOR_GROUP_HEX[sp.colorGroup] : '#64748b';
+                        return (
+                          <label
+                            key={p.spaceIndex}
                             style={{
-                              width: 8,
-                              height: 8,
-                              borderRadius: 2,
-                              background: bar,
-                              flexShrink: 0,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              fontSize: '0.78rem',
+                              cursor: 'pointer',
                             }}
-                          />
-                          <span>
-                            {sp.name} (${sp.price}){p.mortgaged ? ' [Gadai]' : ''}
-                          </span>
-                        </label>
-                      );
-                    })}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={bidProps.includes(p.spaceIndex)}
+                              onChange={() => toggleProp(p.spaceIndex)}
+                            />
+                            <span
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: 2,
+                                background: bar,
+                                flexShrink: 0,
+                              }}
+                            />
+                            <span>
+                              {sp.name} (${sp.price}){p.mortgaged ? ' [Gadai]' : ''}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 

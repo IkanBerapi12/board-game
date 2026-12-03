@@ -342,7 +342,8 @@ class PeerTransport {
           state,
           playerId,
           (payload.propertyIndices as number[]) ?? [],
-          payload.askingNote ? String(payload.askingNote) : undefined
+          payload.askingNote ? String(payload.askingNote) : undefined,
+          Number(payload.offerCash ?? 0)
         );
         break;
       case 'game:bid_listing':

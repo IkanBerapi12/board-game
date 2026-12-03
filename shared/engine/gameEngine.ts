@@ -1718,7 +1718,8 @@ export function createTradeListing(
   state: GameState,
   sellerId: string,
   propertyIndices: number[],
-  askingNote?: string
+  askingNote?: string,
+  offerCash = 0
 ) {
   if (state.phase === 'lobby' || state.phase === 'game_over') {
     throw new Error('Bursa tukar tidak tersedia saat ini');
@@ -1727,8 +1728,12 @@ export function createTradeListing(
   if (seller.bankrupt) throw new Error('Pemain bangkrut tidak dapat membuka bursa');
 
   const uniqueProps = [...new Set(propertyIndices)];
-  if (uniqueProps.length === 0) {
-    throw new Error('Pilih minimal 1 daerah/properti untuk ditawarkan di bursa');
+  const cleanCash = Math.max(0, Math.floor(offerCash));
+  if (uniqueProps.length === 0 && cleanCash <= 0) {
+    throw new Error('Tawarkan minimal 1 daerah/properti atau uang tunai di bursa');
+  }
+  if (cleanCash > seller.cash) {
+    throw new Error(`Uang tunai ${seller.name} tidak cukup`);
   }
 
   for (const idx of uniqueProps) {
@@ -1748,7 +1753,7 @@ export function createTradeListing(
     }
   }
 
-  const propNames = uniqueProps.map((i) => BOARD_SPACES[i]?.name ?? `#${i}`).join(' + ');
+  const offerSummary = formatTradeSide(cleanCash, uniqueProps, 0);
   const now = Date.now();
   const messages: TradeChatMessage[] = [
     {
@@ -1756,7 +1761,7 @@ export function createTradeListing(
       senderId: seller.id,
       senderName: seller.name,
       kind: 'proposal',
-      text: `${seller.name} membuka Bursa Lelang Tukar untuk: ${propNames}`,
+      text: `${seller.name} membuka Bursa Lelang Tukar dengan menawarkan: ${offerSummary}`,
       createdAt: now,
     },
   ];
@@ -1776,6 +1781,7 @@ export function createTradeListing(
     id: nextId('list'),
     sellerId: seller.id,
     sellerName: seller.name,
+    offerCash: cleanCash,
     propertyIndices: uniqueProps,
     askingNote: note || undefined,
     bids: [],
@@ -1784,7 +1790,7 @@ export function createTradeListing(
     acceptedBidId: null,
   };
   state.tradeListings.push(listing);
-  addLog(state, 'trade', `${seller.name} menawarkan ${propNames} di Bursa Lelang Tukar.`);
+  addLog(state, 'trade', `${seller.name} menawarkan ${offerSummary} di Bursa Lelang Tukar.`);
   return listing;
 }
 
@@ -1816,7 +1822,7 @@ export function submitListingBid(
     state,
     seller,
     bidder,
-    0,
+    listing.offerCash ?? 0,
     offerCash,
     listing.propertyIndices,
     uniqueProps,
@@ -1921,7 +1927,7 @@ export function acceptListingBid(
     state,
     seller,
     bidder,
-    0,
+    listing.offerCash ?? 0,
     bid.offerCash,
     listing.propertyIndices,
     bid.offerPropertyIndices,
