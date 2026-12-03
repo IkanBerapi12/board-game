@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Copy, Check, Bot, Play, Users, Trash2 } from 'lucide-react';
+import { Copy, Check, Bot, Play, Users, Trash2, MessageCircle } from 'lucide-react';
 import { TOKENS } from '@shared/board';
 import { GameMode, GameState, TokenId } from '@shared/types';
 import { emitAction } from '../socket';
+import { GlobalChatBox } from './GlobalChatBox';
 
 interface LobbyProps {
   gameState: GameState | null;
@@ -226,6 +227,19 @@ export const Lobby: React.FC<LobbyProps> = ({
               Menunggu host memulai permainan...
             </p>
           )}
+
+          <hr style={{ borderColor: '#233252', margin: '18px 0 14px' }} />
+          <div>
+            <h3 style={{ margin: '0 0 8px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <MessageCircle size={16} color="#38bdf8" /> Room Chat Global
+            </h3>
+            <GlobalChatBox
+              gameState={gameState}
+              myPlayerId={playerId}
+              onError={onError}
+              height={145}
+            />
+          </div>
         </div>
       </div>
     );

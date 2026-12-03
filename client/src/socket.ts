@@ -25,6 +25,7 @@ import {
   sellAllBuildingsInGroup,
   sellHouse,
   sendAuctionChat,
+  sendGlobalChat,
   sendListingChat,
   sendTradeChat,
   setGameSettings,
@@ -290,6 +291,9 @@ class PeerTransport {
         break;
       case 'game:auction_chat':
         sendAuctionChat(state, playerId, String(payload.text ?? ''));
+        break;
+      case 'game:global_chat':
+        sendGlobalChat(state, playerId, String(payload.text ?? ''));
         break;
       case 'game:build':
         buildHouse(state, playerId, Number(payload.spaceIndex));

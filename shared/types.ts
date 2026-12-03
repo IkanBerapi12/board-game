@@ -244,4 +244,5 @@ export interface GameState {
   winReason: string | null;
   standings: PlayerNetWorth[] | null;
   logs: GameLogEntry[];
+  globalChat: TradeChatMessage[];
 }

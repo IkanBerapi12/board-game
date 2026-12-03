@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeftRight, Home, Building2, Clock, ScrollText, Users, Store } from 'lucide-react';
+import { ArrowLeftRight, Home, Building2, Clock, ScrollText, Users, Store, MessageCircle } from 'lucide-react';
 import { BOARD_SPACES, COLOR_GROUP_HEX, TOKENS } from '@shared/board';
 import { GameState } from '@shared/types';
 import { calculatePlayerNetWorth } from './netWorth';
 import { emitAction } from '../socket';
 import { sfx } from '../sound';
+import { GlobalChatBox } from './GlobalChatBox';
 
 interface SidebarProps {
   gameState: GameState;
@@ -33,7 +34,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onError,
 }) => {
   const [now, setNow] = useState(Date.now());
+  const [bottomTab, setBottomTab] = useState<'chat' | 'log'>('chat');
+  const [seenGlobalCount, setSeenGlobalCount] = useState<number>(
+    (gameState.globalChat ?? []).length
+  );
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+  const globalChatCount = (gameState.globalChat ?? []).length;
+  const unreadGlobal = bottomTab === 'chat' ? 0 : Math.max(0, globalChatCount - seenGlobalCount);
+
+  useEffect(() => {
+    if (bottomTab === 'chat') {
+      setSeenGlobalCount(globalChatCount);
+    }
+  }, [bottomTab, globalChatCount]);
 
   const prevCashRef = useRef<Record<string, number> | null>(null);
   const eventSeqRef = useRef(0);
@@ -412,18 +425,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      {/* Log Permainan */}
+      {/* Chat Global & Log Permainan (Tab) */}
       <div className="panel-card" style={{ padding: 14 }}>
-        <h3 style={{ margin: '0 0 8px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ScrollText size={16} /> Log Permainan
-        </h3>
-        <div className="log-list">
-          {gameState.logs.map((entry) => (
-            <div key={entry.id} className={`log-item ${entry.type}`}>
-              {entry.message}
-            </div>
-          ))}
+        <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${bottomTab === 'chat' ? 'btn-primary' : 'btn-ghost'}`}
+            style={{ flex: 1, justifyContent: 'center' }}
+            onClick={() => {
+              setBottomTab('chat');
+              setSeenGlobalCount(globalChatCount);
+            }}
+          >
+            <MessageCircle size={15} /> Chat Global
+            {unreadGlobal > 0 && (
+              <span
+                style={{
+                  background: '#ef4444',
+                  color: '#fff',
+                  borderRadius: 999,
+                  padding: '0 6px',
+                  fontSize: '0.7rem',
+                  fontWeight: 800,
+                }}
+              >
+                {unreadGlobal}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${bottomTab === 'log' ? 'btn-primary' : 'btn-ghost'}`}
+            style={{ flex: 1, justifyContent: 'center' }}
+            onClick={() => setBottomTab('log')}
+          >
+            <ScrollText size={15} /> Log ({gameState.logs.length})
+          </button>
         </div>
+
+        {bottomTab === 'chat' ? (
+          <GlobalChatBox
+            gameState={gameState}
+            myPlayerId={myPlayerId}
+            onError={onError}
+            height={175}
+          />
+        ) : (
+          <div className="log-list">
+            {gameState.logs.map((entry) => (
+              <div key={entry.id} className={`log-item ${entry.type}`}>
+                {entry.message}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

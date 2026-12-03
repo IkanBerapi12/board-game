@@ -29,6 +29,7 @@ import {
   sellAllBuildingsInGroup,
   sellHouse,
   sendAuctionChat,
+  sendGlobalChat,
   sendListingChat,
   sendTradeChat,
   startGame,
@@ -609,4 +610,26 @@ test('Surrender & creditor bankruptcy auction properties starting at 50%, pay cr
   assert.equal(c2.cash, c2CashStart + 200);
   assert.equal(o3.cash, o3CashStart - 220);
   assert.equal(s2.properties[39].ownerId, o3.id);
+});
+
+test('Global chat room works continuously from lobby through active game and bankruptcy', () => {
+  const state = createInitialGameState('CHAT1', 'p1', 'standard', 30);
+  const p1 = addPlayer(state, 'p1', 'Riko');
+  const p2 = addPlayer(state, 'p2', 'Budi');
+  assert.ok(state.globalChat.length >= 1); // welcome system message
+
+  // Works in lobby
+  sendGlobalChat(state, p1.id, 'Siap main nih!');
+  assert.equal(state.globalChat.some((m) => m.senderId === p1.id && m.text === 'Siap main nih!'), true);
+
+  // Continues working throughout active match
+  startGame(state, p1.id);
+  sendGlobalChat(state, p2.id, 'Gas, semoga hoki dadunya!');
+  assert.equal(state.globalChat.some((m) => m.senderId === p2.id && m.text.includes('hoki dadunya')), true);
+
+  // Still works even if a player is marked bankrupt/surrendered (only non-empty rejected)
+  p1.bankrupt = true;
+  sendGlobalChat(state, p1.id, 'GG guys, lanjut terus!');
+  assert.equal(state.globalChat.some((m) => m.senderId === p1.id && m.text === 'GG guys, lanjut terus!'), true);
+  assert.throws(() => sendGlobalChat(state, p1.id, '   '));
 });

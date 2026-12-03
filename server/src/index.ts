@@ -26,6 +26,7 @@ import {
   sellAllBuildingsInGroup,
   sellHouse,
   sendAuctionChat,
+  sendGlobalChat,
   sendListingChat,
   sendTradeChat,
   setGameSettings,
@@ -223,6 +224,15 @@ io.on('connection', (socket) => {
     (payload: { roomId: string; text: string }, ack?: AckFn) => {
       withAction(socket.id, payload.roomId, ack, (state, playerId) => {
         sendAuctionChat(state, playerId, payload.text);
+      });
+    }
+  );
+
+  socket.on(
+    'game:global_chat',
+    (payload: { roomId: string; text: string }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        sendGlobalChat(state, playerId, payload.text);
       });
     }
   );

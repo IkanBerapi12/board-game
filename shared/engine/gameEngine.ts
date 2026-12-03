@@ -122,6 +122,16 @@ export function createInitialGameState(
     winReason: null,
     standings: null,
     logs: [],
+    globalChat: [
+      {
+        id: 'gmsg_welcome',
+        senderId: 'system',
+        senderName: 'Sistem',
+        kind: 'system',
+        text: 'Room Chat Global aktif! Ngobrol santai bersama seluruh pemain sepanjang permainan.',
+        createdAt: Date.now(),
+      },
+    ],
   };
 }
 
@@ -1202,6 +1212,29 @@ export function sendAuctionChat(
   });
   if (state.auction.messages.length > 80) {
     state.auction.messages.splice(0, state.auction.messages.length - 80);
+  }
+}
+
+export function sendGlobalChat(
+  state: GameState,
+  playerId: string,
+  text: string
+): void {
+  const player = getPlayer(state, playerId);
+  const clean = text.trim().slice(0, 240);
+  if (!clean) throw new Error('Pesan tidak boleh kosong');
+
+  if (!state.globalChat) state.globalChat = [];
+  state.globalChat.push({
+    id: nextId('gmsg'),
+    senderId: player.id,
+    senderName: player.name,
+    kind: 'chat',
+    text: clean,
+    createdAt: Date.now(),
+  });
+  if (state.globalChat.length > 100) {
+    state.globalChat.splice(0, state.globalChat.length - 100);
   }
 }
 

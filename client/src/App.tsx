@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy, BookOpen, Flag } from 'lucide-react';
+import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy, BookOpen, Flag, MessageCircle, X } from 'lucide-react';
 import { BOARD_SPACES } from '@shared/board';
 import { GameState } from '@shared/types';
 import { emitAction, leaveRoomSession, socket } from './socket';
@@ -14,6 +14,7 @@ import { TradeRoomModal } from './components/TradeRoomModal';
 import { CreateListingModal } from './components/CreateListingModal';
 import { ListingRoomModal } from './components/ListingRoomModal';
 import { RulesGuideModal } from './components/RulesGuideModal';
+import { GlobalChatBox } from './components/GlobalChatBox';
 
 const STORAGE_KEY = 'monopoly_session_v1';
 
@@ -29,6 +30,8 @@ export default function App() {
   const [minimizedTradeIds, setMinimizedTradeIds] = useState<Record<string, boolean>>({});
   const [showRules, setShowRules] = useState(false);
   const [showSurrenderConfirm, setShowSurrenderConfirm] = useState(false);
+  const [showFloatingChat, setShowFloatingChat] = useState(false);
+  const [seenGlobalCount, setSeenGlobalCount] = useState(0);
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -108,6 +111,14 @@ export default function App() {
       ? gameState.debt
       : null;
   const myPlayer = gameState?.players.find((p) => p.id === playerId) ?? null;
+  const globalChatTotal = (gameState?.globalChat ?? []).length;
+  const unreadFloating = showFloatingChat ? 0 : Math.max(0, globalChatTotal - seenGlobalCount);
+
+  useEffect(() => {
+    if (showFloatingChat) {
+      setSeenGlobalCount(globalChatTotal);
+    }
+  }, [showFloatingChat, globalChatTotal]);
 
   const myMortgageTransfer = gameState?.pendingMortgageTransfers.find(
     (t) => t.playerId === playerId && t.propertyIndices.length > 0
@@ -153,6 +164,31 @@ export default function App() {
           )}
         </div>
         <div className="topbar-meta">
+          {gameState && (
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setShowFloatingChat((prev) => !prev);
+                setSeenGlobalCount(globalChatTotal);
+              }}
+            >
+              <MessageCircle size={16} color="#38bdf8" /> Chat Global
+              {unreadFloating > 0 && (
+                <span
+                  style={{
+                    background: '#ef4444',
+                    color: '#fff',
+                    borderRadius: 999,
+                    padding: '0 6px',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                  }}
+                >
+                  {unreadFloating}
+                </span>
+              )}
+            </button>
+          )}
           <button className="btn btn-ghost btn-sm" onClick={() => setShowRules(true)}>
             <BookOpen size={16} /> Peraturan
           </button>
@@ -445,6 +481,47 @@ export default function App() {
               Kembali ke Lobby
             </button>
           </div>
+        </div>
+      )}
+      {/* Floating Chat Global Drawer (dapat dibuka kapan saja sepanjang permainan) */}
+      {gameState && showFloatingChat && (
+        <div
+          className="panel-card"
+          style={{
+            position: 'fixed',
+            right: 16,
+            bottom: 16,
+            width: 'min(360px, 92vw)',
+            zIndex: 1200,
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.7)',
+            borderColor: '#38bdf8',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 8,
+            }}
+          >
+            <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.94rem' }}>
+              <MessageCircle size={16} color="#38bdf8" /> Room Chat Global
+            </strong>
+            <button
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowFloatingChat(false)}
+              aria-label="Tutup Chat Global"
+            >
+              <X size={15} />
+            </button>
+          </div>
+          <GlobalChatBox
+            gameState={gameState}
+            myPlayerId={playerId}
+            onError={showError}
+            height={220}
+          />
         </div>
       )}
     </div>
