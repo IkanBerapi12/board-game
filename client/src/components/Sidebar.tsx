@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeftRight, Home, Building2, Clock, ScrollText, Users } from 'lucide-react';
 import { BOARD_SPACES, COLOR_GROUP_HEX, TOKENS } from '@shared/board';
 import { GameState } from '@shared/types';
 import { calculatePlayerNetWorth } from './netWorth';
 import { emitAction } from '../socket';
+import { sfx } from '../sound';
 
 interface SidebarProps {
   gameState: GameState;
@@ -11,6 +12,11 @@ interface SidebarProps {
   onOpenTrade: () => void;
   onSelectSpace: (index: number) => void;
   onError: (msg: string) => void;
+}
+
+interface CashDeltaEvent {
+  id: number;
+  delta: number;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -22,6 +28,118 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [now, setNow] = useState(Date.now());
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
+
+  const prevCashRef = useRef<Record<string, number> | null>(null);
+  const eventSeqRef = useRef(0);
+  const [displayCash, setDisplayCash] = useState<Record<string, number>>(() => {
+    const init: Record<string, number> = {};
+    for (const p of gameState.players) init[p.id] = p.cash;
+    return init;
+  });
+  const [cashEvents, setCashEvents] = useState<Record<string, CashDeltaEvent>>({});
+  const animCashRef = useRef<Record<string, number>>({});
+  const cashTimersRef = useRef<Record<string, number>>({});
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!prevCashRef.current) {
+      const init: Record<string, number> = {};
+      for (const p of gameState.players) {
+        init[p.id] = p.cash;
+        animCashRef.current[p.id] = p.cash;
+      }
+      prevCashRef.current = init;
+      setDisplayCash(init);
+      return;
+    }
+
+    const nextPrev: Record<string, number> = { ...prevCashRef.current };
+    const changed: Array<{ id: string; from: number; to: number; delta: number }> = [];
+
+    for (const p of gameState.players) {
+      const prev = nextPrev[p.id];
+      if (prev === undefined) {
+        nextPrev[p.id] = p.cash;
+        animCashRef.current[p.id] = p.cash;
+        setDisplayCash((d) => ({ ...d, [p.id]: p.cash }));
+        continue;
+      }
+      if (prev !== p.cash) {
+        changed.push({
+          id: p.id,
+          from: animCashRef.current[p.id] ?? prev,
+          to: p.cash,
+          delta: p.cash - prev,
+        });
+        nextPrev[p.id] = p.cash;
+      }
+    }
+    prevCashRef.current = nextPrev;
+
+    if (changed.length === 0) return;
+
+    // Putar suara satu kali per perubahan transaksi
+    const hasGain = changed.some((c) => c.delta > 0);
+    const hasLoss = changed.some((c) => c.delta < 0);
+    if (hasGain) sfx.cash();
+    else if (hasLoss) sfx.pay();
+
+    for (const item of changed) {
+      eventSeqRef.current += 1;
+      const evtId = eventSeqRef.current;
+      setCashEvents((prev) => ({ ...prev, [item.id]: { id: evtId, delta: item.delta } }));
+
+      if (cashTimersRef.current[item.id]) {
+        window.clearTimeout(cashTimersRef.current[item.id]);
+      }
+      cashTimersRef.current[item.id] = window.setTimeout(() => {
+        delete cashTimersRef.current[item.id];
+        setCashEvents((prev) => {
+          if (prev[item.id]?.id !== evtId) return prev;
+          const copy = { ...prev };
+          delete copy[item.id];
+          return copy;
+        });
+      }, 1400);
+    }
+
+    // Animasi hitung angka kas secara halus (~420ms) menuju target terbaru tiap pemain
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+    }
+    const startValues = { ...animCashRef.current };
+    const targets = { ...nextPrev };
+    const startTime = performance.now();
+    const duration = 420;
+
+    const stepFrame = (ts: number) => {
+      const progress = Math.min(1, (ts - startTime) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const updates: Record<string, number> = {};
+      for (const pid of Object.keys(targets)) {
+        const from = startValues[pid] ?? targets[pid];
+        const to = targets[pid];
+        const val = Math.round(from + (to - from) * eased);
+        animCashRef.current[pid] = val;
+        updates[pid] = val;
+      }
+      setDisplayCash(updates);
+      if (progress < 1) {
+        rafRef.current = requestAnimationFrame(stepFrame);
+      } else {
+        rafRef.current = null;
+      }
+    };
+    rafRef.current = requestAnimationFrame(stepFrame);
+  }, [gameState.players]);
+
+  useEffect(() => {
+    const timers = cashTimersRef.current;
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      for (const t of Object.values(timers)) window.clearTimeout(t);
+    };
+  }, []);
 
   useEffect(() => {
     if (gameState.mode !== 'time_limit' || !gameState.endsAt) return;
@@ -167,12 +285,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
           const net = calculatePlayerNetWorth(gameState, p);
 
+          const cashEvt = cashEvents[p.id];
+          const cashClass = cashEvt ? (cashEvt.delta > 0 ? 'gain' : 'loss') : '';
+          const rowCashClass = cashEvt ? (cashEvt.delta > 0 ? 'cash-gain-row' : 'cash-loss-row') : '';
+          const shownCash = displayCash[p.id] ?? p.cash;
+
           return (
             <div
               key={p.id}
               className={`player-row ${currentPlayer?.id === p.id ? 'active' : ''} ${
                 p.bankrupt ? 'bankrupt' : ''
-              }`}
+              } ${rowCashClass}`}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                 <span
@@ -229,8 +352,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 </div>
               </div>
-              <div style={{ fontWeight: 800, color: '#4ade80', fontSize: '0.96rem', flexShrink: 0 }}>
-                ${p.cash}
+              <div className="cash-wrap">
+                {cashEvt && (
+                  <span key={cashEvt.id} className={`cash-delta ${cashClass}`}>
+                    {cashEvt.delta > 0 ? `+$${cashEvt.delta}` : `-$${Math.abs(cashEvt.delta)}`}
+                  </span>
+                )}
+                <div key={cashEvt ? `amt-${cashEvt.id}` : 'amt'} className={`cash-amount ${cashClass}`}>
+                  ${shownCash}
+                </div>
               </div>
             </div>
           );

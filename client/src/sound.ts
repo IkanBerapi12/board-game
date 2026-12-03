@@ -46,6 +46,11 @@ class SoundEffects {
     this.tone(1320, 0.16, 'sine', 0.08, 0.08);
   }
 
+  pay() {
+    this.tone(420, 0.08, 'triangle', 0.06, 0);
+    this.tone(300, 0.14, 'triangle', 0.06, 0.07);
+  }
+
   card() {
     this.tone(440, 0.07, 'triangle', 0.06, 0);
     this.tone(660, 0.12, 'triangle', 0.06, 0.06);

@@ -103,9 +103,57 @@ export const Board: React.FC<BoardProps> = ({
     return init;
   });
   const [steppingIds, setSteppingIds] = useState<Record<string, boolean>>({});
+  const [tokenCashEvents, setTokenCashEvents] = useState<
+    Record<string, { id: number; delta: number }>
+  >({});
+  const prevBoardCashRef = useRef<Record<string, number> | null>(null);
+  const boardCashTimersRef = useRef<Record<string, number>>({});
+  const cashEvtSeqRef = useRef(0);
   const animRef = useRef<
     Record<string, { timer: number | null; current: number; target: number }>
   >({});
+
+  useEffect(() => {
+    if (!prevBoardCashRef.current) {
+      const init: Record<string, number> = {};
+      for (const p of gameState.players) init[p.id] = p.cash;
+      prevBoardCashRef.current = init;
+      return;
+    }
+    for (const p of gameState.players) {
+      const prev = prevBoardCashRef.current[p.id];
+      if (prev === undefined) {
+        prevBoardCashRef.current[p.id] = p.cash;
+        continue;
+      }
+      if (prev !== p.cash) {
+        const delta = p.cash - prev;
+        prevBoardCashRef.current[p.id] = p.cash;
+        cashEvtSeqRef.current += 1;
+        const evtId = cashEvtSeqRef.current;
+        setTokenCashEvents((old) => ({ ...old, [p.id]: { id: evtId, delta } }));
+        if (boardCashTimersRef.current[p.id]) {
+          window.clearTimeout(boardCashTimersRef.current[p.id]);
+        }
+        boardCashTimersRef.current[p.id] = window.setTimeout(() => {
+          delete boardCashTimersRef.current[p.id];
+          setTokenCashEvents((old) => {
+            if (old[p.id]?.id !== evtId) return old;
+            const copy = { ...old };
+            delete copy[p.id];
+            return copy;
+          });
+        }, 1500);
+      }
+    }
+  }, [gameState.players]);
+
+  useEffect(() => {
+    const timers = boardCashTimersRef.current;
+    return () => {
+      for (const t of Object.values(timers)) window.clearTimeout(t);
+    };
+  }, []);
 
   useEffect(() => {
     const currentDice = lastDiceRef.current;
@@ -242,6 +290,7 @@ export const Board: React.FC<BoardProps> = ({
           (p) => !p.bankrupt && (displayPositions[p.id] ?? p.position) === space.index
         );
         const hasSteppingHere = playersHere.some((p) => steppingIds[p.id]);
+        const hasCashBadgeHere = playersHere.some((p) => Boolean(tokenCashEvents[p.id]));
         const isCorner = placement.side === 'corner';
         const icon = renderSpaceIcon(space.type, space.index);
 
@@ -250,7 +299,7 @@ export const Board: React.FC<BoardProps> = ({
             key={space.index}
             className={`board-space ${isCorner ? 'corner-space' : `side-${placement.side}`} ${
               prop?.mortgaged ? 'mortgaged' : ''
-            } ${hasSteppingHere ? 'step-highlight' : ''}`}
+            } ${hasSteppingHere ? 'step-highlight' : ''} ${hasCashBadgeHere ? 'has-cash-badge' : ''}`}
             style={{
               gridRow: placement.gridRow,
               gridColumn: placement.gridColumn,
@@ -305,6 +354,7 @@ export const Board: React.FC<BoardProps> = ({
                 {playersHere.map((p) => {
                   const t = TOKENS.find((tk) => tk.id === p.token);
                   const isStepping = Boolean(steppingIds[p.id]);
+                  const cashEvt = tokenCashEvents[p.id];
                   return (
                     <div
                       key={isStepping ? `${p.id}-${space.index}` : p.id}
@@ -315,6 +365,14 @@ export const Board: React.FC<BoardProps> = ({
                       title={`${p.name}${p.inJail ? ' (Di Penjara)' : ''}`}
                     >
                       {t?.emoji}
+                      {cashEvt && (
+                        <span
+                          key={cashEvt.id}
+                          className={`token-cash-badge ${cashEvt.delta > 0 ? 'gain' : 'loss'}`}
+                        >
+                          {cashEvt.delta > 0 ? `+$${cashEvt.delta}` : `-$${Math.abs(cashEvt.delta)}`}
+                        </span>
+                      )}
                     </div>
                   );
                 })}

@@ -466,6 +466,62 @@ button:disabled {
   z-index: 4;
 }
 
+.board-space.has-cash-badge {
+  overflow: visible;
+  z-index: 8;
+}
+
+.board-token {
+  position: relative;
+}
+
+@keyframes tokenCashFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.8);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1.08);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -18px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -26px) scale(0.95);
+  }
+}
+
+.token-cash-badge {
+  position: absolute;
+  left: 50%;
+  bottom: 105%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: clamp(8px, 1.35cqw, 11px);
+  font-weight: 800;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  animation: tokenCashFloat 1.5s ease-out forwards;
+}
+
+.token-cash-badge.gain {
+  background: #16a34a;
+  color: #ffffff;
+  border: 1px solid #bbf7d0;
+}
+
+.token-cash-badge.loss {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #fecaca;
+}
+
 /* Center of Board */
 .board-center {
   grid-column: 2 / 11;
@@ -657,6 +713,101 @@ button:disabled {
 
 .player-row.bankrupt {
   opacity: 0.45;
+}
+
+@keyframes rowFlashGain {
+  0% { background: rgba(34, 197, 94, 0.28); border-color: #4ade80; }
+  100% { background: #0e172a; }
+}
+
+@keyframes rowFlashLoss {
+  0% { background: rgba(239, 68, 68, 0.28); border-color: #f87171; }
+  100% { background: #0e172a; }
+}
+
+.player-row.cash-gain-row {
+  animation: rowFlashGain 1.1s ease-out;
+}
+
+.player-row.cash-loss-row {
+  animation: rowFlashLoss 1.1s ease-out;
+}
+
+.cash-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.cash-amount {
+  font-weight: 800;
+  color: #4ade80;
+  font-size: 0.96rem;
+  transition: color 0.2s ease;
+}
+
+@keyframes cashGainPop {
+  0% { transform: scale(1); color: #86efac; text-shadow: 0 0 10px rgba(74, 222, 128, 0.8); }
+  40% { transform: scale(1.2); color: #bbf7d0; text-shadow: 0 0 14px rgba(74, 222, 128, 0.95); }
+  100% { transform: scale(1); color: #4ade80; text-shadow: none; }
+}
+
+@keyframes cashLossShake {
+  0%, 100% { transform: translateX(0); color: #f87171; }
+  20% { transform: translateX(-4px); color: #fca5a5; }
+  45% { transform: translateX(4px); color: #f87171; }
+  70% { transform: translateX(-2px); color: #fca5a5; }
+}
+
+.cash-amount.gain {
+  animation: cashGainPop 0.7s ease-out;
+}
+
+.cash-amount.loss {
+  animation: cashLossShake 0.6s ease-out;
+}
+
+@keyframes cashDeltaUp {
+  0% { opacity: 0; transform: translateY(6px) scale(0.85); }
+  20% { opacity: 1; transform: translateY(-2px) scale(1.08); }
+  80% { opacity: 1; transform: translateY(-14px) scale(1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.95); }
+}
+
+@keyframes cashDeltaDown {
+  0% { opacity: 0; transform: translateY(-4px) scale(0.85); }
+  20% { opacity: 1; transform: translateY(2px) scale(1.08); }
+  80% { opacity: 1; transform: translateY(12px) scale(1); }
+  100% { opacity: 0; transform: translateY(18px) scale(0.95); }
+}
+
+.cash-delta {
+  position: absolute;
+  right: 0;
+  top: -16px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 6;
+}
+
+.cash-delta.gain {
+  background: rgba(22, 163, 74, 0.92);
+  color: #fff;
+  animation: cashDeltaUp 1.35s ease-out forwards;
+}
+
+.cash-delta.loss {
+  top: auto;
+  bottom: -16px;
+  background: rgba(220, 38, 38, 0.92);
+  color: #fff;
+  animation: cashDeltaDown 1.35s ease-out forwards;
 }
 
 .log-list {
