@@ -7,6 +7,7 @@ import { Server } from 'socket.io';
 import {
   buildHouse,
   buyProperty,
+  counterTrade,
   declareBankruptcy,
   declineProperty,
   endTurn,
@@ -21,6 +22,7 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendTradeChat,
   setGameSettings,
   startGame,
   unmortgageProperty,
@@ -254,6 +256,7 @@ io.on('connection', (socket) => {
         requestPropertyIndices: number[];
         offerJailCards: number;
         requestJailCards: number;
+        initialNote?: string;
       },
       ack?: AckFn
     ) => {
@@ -267,8 +270,51 @@ io.on('connection', (socket) => {
           payload.offerPropertyIndices,
           payload.requestPropertyIndices,
           payload.offerJailCards,
-          payload.requestJailCards
+          payload.requestJailCards,
+          payload.initialNote
         );
+      });
+    }
+  );
+
+  socket.on(
+    'game:counter_trade',
+    (
+      payload: {
+        roomId: string;
+        tradeId: string;
+        offerCash: number;
+        requestCash: number;
+        offerPropertyIndices: number[];
+        requestPropertyIndices: number[];
+        offerJailCards: number;
+        requestJailCards: number;
+        note?: string;
+      },
+      ack?: AckFn
+    ) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        counterTrade(
+          state,
+          payload.tradeId,
+          playerId,
+          payload.offerCash,
+          payload.requestCash,
+          payload.offerPropertyIndices,
+          payload.requestPropertyIndices,
+          payload.offerJailCards,
+          payload.requestJailCards,
+          payload.note
+        );
+      });
+    }
+  );
+
+  socket.on(
+    'game:trade_chat',
+    (payload: { roomId: string; tradeId: string; text: string }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        sendTradeChat(state, payload.tradeId, playerId, payload.text);
       });
     }
   );

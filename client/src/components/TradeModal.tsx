@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { ArrowLeftRight, X } from 'lucide-react';
-import { BOARD_SPACES } from '@shared/board';
+import { BOARD_SPACES, COLOR_GROUP_HEX } from '@shared/board';
 import { GameState } from '@shared/types';
 import { emitAction } from '../socket';
 
 interface TradeModalProps {
   gameState: GameState;
   myPlayerId: string;
+  onCreated: (tradePartnerId: string) => void;
   onClose: () => void;
   onError: (msg: string) => void;
 }
@@ -14,6 +15,7 @@ interface TradeModalProps {
 export const TradeModal: React.FC<TradeModalProps> = ({
   gameState,
   myPlayerId,
+  onCreated,
   onClose,
   onError,
 }) => {
@@ -27,6 +29,7 @@ export const TradeModal: React.FC<TradeModalProps> = ({
   const [requestProps, setRequestProps] = useState<number[]>([]);
   const [offerJail, setOfferJail] = useState(0);
   const [requestJail, setRequestJail] = useState(0);
+  const [initialNote, setInitialNote] = useState('');
 
   const target = opponents.find((p) => p.id === targetId);
 
@@ -53,7 +56,9 @@ export const TradeModal: React.FC<TradeModalProps> = ({
         requestPropertyIndices: requestProps,
         offerJailCards: offerJail,
         requestJailCards: requestJail,
+        initialNote: initialNote.trim() || undefined,
       });
+      onCreated(targetId);
       onClose();
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Trade gagal');
@@ -62,10 +67,10 @@ export const TradeModal: React.FC<TradeModalProps> = ({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-box" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-box" style={{ maxWidth: 660 }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ArrowLeftRight size={18} /> Ajukan Trade
+            <ArrowLeftRight size={18} /> Buka Ruang Negosiasi Trade
           </h3>
           <button className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={16} />
@@ -126,17 +131,21 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 {myProperties.length === 0 && (
                   <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Tidak ada</span>
                 )}
-                {myProperties.map((p) => (
-                  <label key={p.spaceIndex} style={{ display: 'flex', gap: 6, fontSize: '0.82rem', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={offerProps.includes(p.spaceIndex)}
-                      onChange={() => toggle(offerProps, setOfferProps, p.spaceIndex)}
-                    />
-                    {BOARD_SPACES[p.spaceIndex].name}
-                    {p.mortgaged ? ' (Gadai)' : ''}
-                  </label>
-                ))}
+                {myProperties.map((p) => {
+                  const sp = BOARD_SPACES[p.spaceIndex];
+                  const bar = sp.colorGroup ? COLOR_GROUP_HEX[sp.colorGroup] : '#64748b';
+                  return (
+                    <label key={p.spaceIndex} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={offerProps.includes(p.spaceIndex)}
+                        onChange={() => toggle(offerProps, setOfferProps, p.spaceIndex)}
+                      />
+                      <span style={{ width: 8, height: 8, borderRadius: 2, background: bar, flexShrink: 0 }} />
+                      {sp.name} (${sp.price}){p.mortgaged ? ' (Gadai)' : ''}
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
@@ -173,28 +182,43 @@ export const TradeModal: React.FC<TradeModalProps> = ({
                 {targetProperties.length === 0 && (
                   <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Tidak ada</span>
                 )}
-                {targetProperties.map((p) => (
-                  <label key={p.spaceIndex} style={{ display: 'flex', gap: 6, fontSize: '0.82rem', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
-                      checked={requestProps.includes(p.spaceIndex)}
-                      onChange={() => toggle(requestProps, setRequestProps, p.spaceIndex)}
-                    />
-                    {BOARD_SPACES[p.spaceIndex].name}
-                    {p.mortgaged ? ' (Gadai)' : ''}
-                  </label>
-                ))}
+                {targetProperties.map((p) => {
+                  const sp = BOARD_SPACES[p.spaceIndex];
+                  const bar = sp.colorGroup ? COLOR_GROUP_HEX[sp.colorGroup] : '#64748b';
+                  return (
+                    <label key={p.spaceIndex} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.82rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={requestProps.includes(p.spaceIndex)}
+                        onChange={() => toggle(requestProps, setRequestProps, p.spaceIndex)}
+                      />
+                      <span style={{ width: 8, height: 8, borderRadius: 2, background: bar, flexShrink: 0 }} />
+                      {sp.name} (${sp.price}){p.mortgaged ? ' (Gadai)' : ''}
+                    </label>
+                  );
+                })}
               </div>
             </div>
+          </div>
+
+          <div className="form-group" style={{ marginTop: 12, marginBottom: 0 }}>
+            <label>Pesan Pembuka di Chat Negosiasi (opsional)</label>
+            <input
+              className="input"
+              placeholder="cth. Gimana kalau tukar properti ini biar sama-sama lengkap?"
+              maxLength={240}
+              value={initialNote}
+              onChange={(e) => setInitialNote(e.target.value)}
+            />
           </div>
 
           <button
             className="btn btn-primary"
             type="submit"
             disabled={!targetId}
-            style={{ width: '100%', marginTop: 16 }}
+            style={{ width: '100%', marginTop: 14 }}
           >
-            Kirim Penawaran Trade
+            Buka Ruang Chat &amp; Tawar-Menawar
           </button>
         </form>
       </div>

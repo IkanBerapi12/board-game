@@ -10,6 +10,7 @@ import { Sidebar } from './components/Sidebar';
 import { TitleDeedModal } from './components/TitleDeedModal';
 import { AuctionModal } from './components/AuctionModal';
 import { TradeModal } from './components/TradeModal';
+import { TradeRoomModal } from './components/TradeRoomModal';
 import { RulesGuideModal } from './components/RulesGuideModal';
 
 const STORAGE_KEY = 'monopoly_session_v1';
@@ -19,6 +20,8 @@ export default function App() {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [selectedSpace, setSelectedSpace] = useState<number | null>(null);
   const [showTrade, setShowTrade] = useState(false);
+  const [openTradeId, setOpenTradeId] = useState<string | null>(null);
+  const [minimizedTradeIds, setMinimizedTradeIds] = useState<Record<string, boolean>>({});
   const [showRules, setShowRules] = useState(false);
   const [muted, setMuted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -92,6 +95,22 @@ export default function App() {
   const myMortgageTransfer = gameState?.pendingMortgageTransfers.find(
     (t) => t.playerId === playerId && t.propertyIndices.length > 0
   );
+
+  const myNegotiatingTrades =
+    gameState && playerId
+      ? gameState.pendingTrades.filter(
+          (t) =>
+            t.status === 'negotiating' &&
+            (t.partyAId === playerId || t.partyBId === playerId)
+        )
+      : [];
+
+  const activeTradeRoom =
+    (openTradeId
+      ? myNegotiatingTrades.find((t) => t.id === openTradeId)
+      : undefined) ??
+    myNegotiatingTrades.find((t) => !minimizedTradeIds[t.id]) ??
+    null;
 
   return (
     <div className="app-shell">
@@ -196,6 +215,10 @@ export default function App() {
             gameState={gameState}
             myPlayerId={playerId}
             onOpenTrade={() => setShowTrade(true)}
+            onOpenTradeRoom={(tid) => {
+              setMinimizedTradeIds((prev) => ({ ...prev, [tid]: false }));
+              setOpenTradeId(tid);
+            }}
             onSelectSpace={setSelectedSpace}
             onError={showError}
           />
@@ -226,7 +249,21 @@ export default function App() {
         <TradeModal
           gameState={gameState}
           myPlayerId={playerId}
+          onCreated={() => setOpenTradeId(null)}
           onClose={() => setShowTrade(false)}
+          onError={showError}
+        />
+      )}
+
+      {gameState && activeTradeRoom && playerId && (
+        <TradeRoomModal
+          gameState={gameState}
+          trade={activeTradeRoom}
+          myPlayerId={playerId}
+          onMinimize={() => {
+            setMinimizedTradeIds((prev) => ({ ...prev, [activeTradeRoom.id]: true }));
+            setOpenTradeId(null);
+          }}
           onError={showError}
         />
       )}

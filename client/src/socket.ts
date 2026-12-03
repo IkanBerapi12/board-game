@@ -4,6 +4,7 @@ import {
   buildHouse,
   buyProperty,
   checkTimeLimitEnd,
+  counterTrade,
   createInitialGameState,
   declareBankruptcy,
   declineProperty,
@@ -20,6 +21,7 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendTradeChat,
   setGameSettings,
   startGame,
   unmortgageProperty,
@@ -304,7 +306,30 @@ class PeerTransport {
           (payload.offerPropertyIndices as number[]) ?? [],
           (payload.requestPropertyIndices as number[]) ?? [],
           Number(payload.offerJailCards ?? 0),
-          Number(payload.requestJailCards ?? 0)
+          Number(payload.requestJailCards ?? 0),
+          payload.initialNote ? String(payload.initialNote) : undefined
+        );
+        break;
+      case 'game:counter_trade':
+        counterTrade(
+          state,
+          String(payload.tradeId),
+          playerId,
+          Number(payload.offerCash ?? 0),
+          Number(payload.requestCash ?? 0),
+          (payload.offerPropertyIndices as number[]) ?? [],
+          (payload.requestPropertyIndices as number[]) ?? [],
+          Number(payload.offerJailCards ?? 0),
+          Number(payload.requestJailCards ?? 0),
+          payload.note ? String(payload.note) : undefined
+        );
+        break;
+      case 'game:trade_chat':
+        sendTradeChat(
+          state,
+          String(payload.tradeId),
+          playerId,
+          String(payload.text ?? '')
         );
         break;
       case 'game:respond_trade':

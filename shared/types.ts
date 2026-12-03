@@ -125,17 +125,30 @@ export interface DebtState {
   resumePhaseAfterPay: 'turn_end' | 'roll_again' | 'buy_decision';
 }
 
+export interface TradeChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  kind: 'chat' | 'proposal' | 'system';
+  text: string;
+  createdAt: number;
+}
+
 export interface TradeOffer {
   id: string;
   fromPlayerId: string;
   toPlayerId: string;
+  partyAId: string;
+  partyBId: string;
+  awaitingPlayerId: string;
   offerCash: number;
   requestCash: number;
   offerPropertyIndices: number[];
   requestPropertyIndices: number[];
   offerJailCards: number;
   requestJailCards: number;
-  status: 'pending' | 'accepted' | 'declined' | 'cancelled';
+  messages: TradeChatMessage[];
+  status: 'negotiating' | 'accepted' | 'declined' | 'cancelled';
 }
 
 export interface PendingMortgageTransfer {

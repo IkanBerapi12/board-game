@@ -7,6 +7,7 @@ import {
   buildHouse,
   buyProperty,
   calculateRent,
+  counterTrade,
   createInitialGameState,
   declareBankruptcy,
   declineProperty,
@@ -23,6 +24,7 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendTradeChat,
   startGame,
   unmortgageProperty,
   useJailCard,
@@ -350,6 +352,47 @@ test('Trading mortgaged property charges 10% transfer fee and allows immediate u
   resolveMortgageTransfer(state, p2.id, 1, 'unmortgage_now');
   assert.equal(state.properties[1].mortgaged, false);
   assert.equal(p2.cash, 1500 - 40 - 3 - 30);
+});
+
+test('Trade negotiation chat room supports bargaining counter-offers until accepted or declined', () => {
+  const state = setupStartedGame(2);
+  const [p1, p2] = state.players;
+  state.properties[1].ownerId = p1.id; // Mediterranean ($60)
+  state.properties[6].ownerId = p2.id; // Oriental ($100)
+
+  const trade = proposeTrade(state, p1.id, p2.id, 0, 50, [1], [6], 0, 0, 'Mau tukar?');
+  assert.equal(trade.status, 'negotiating');
+  assert.equal(trade.awaitingPlayerId, p2.id);
+  assert.equal(trade.messages.length, 2);
+
+  // Chat freely during negotiation
+  sendTradeChat(state, trade.id, p2.id, 'Kejauhan harganya, tambahin dong!');
+  assert.equal(trade.messages.length, 3);
+  assert.equal(trade.status, 'negotiating');
+
+  // p2 counters: asks p1 to pay $30 instead of p2 paying $50
+  counterTrade(state, trade.id, p2.id, 30, 0, [1], [6], 0, 0, 'Gimana kalau kamu tambah $30?');
+  assert.equal(trade.status, 'negotiating');
+  assert.equal(trade.awaitingPlayerId, p1.id);
+  assert.equal(trade.offerCash, 30);
+  assert.equal(trade.requestCash, 0);
+
+  // p2 cannot accept their own counter-offer while awaiting p1
+  assert.throws(() => respondTrade(state, trade.id, p2.id, 'accept'), /menunggu tanggapan/i);
+
+  // p1 accepts counter-offer -> trade completes and room closes
+  respondTrade(state, trade.id, p1.id, 'accept');
+  assert.equal(trade.status, 'accepted');
+  assert.equal(state.properties[1].ownerId, p2.id);
+  assert.equal(state.properties[6].ownerId, p1.id);
+  assert.equal(p1.cash, 1470);
+  assert.equal(p2.cash, 1530);
+
+  // Opening a new trade and declining closes it cleanly
+  const trade2 = proposeTrade(state, p2.id, p1.id, 10, 0, [1], [], 0, 0);
+  assert.equal(trade2.status, 'negotiating');
+  respondTrade(state, trade2.id, p1.id, 'decline');
+  assert.equal(trade2.status, 'declined');
 });
 
 test('Debt resolution & bankruptcy to Bank triggers auctions, and Short Game ends on 2nd bankruptcy', () => {

@@ -3,6 +3,7 @@ import { ColorGroup, GameState, PlayerState } from '../types.js';
 import {
   buildHouse,
   buyProperty,
+  counterTrade,
   declareBankruptcy,
   declineProperty,
   endTurn,
@@ -142,32 +143,75 @@ export function stepBot(state: GameState): boolean {
     return true;
   }
 
-  // Respond to pending trades targeted at a bot
+  // Respond or counter-offer in active trade negotiation awaiting a bot
   const botTrade = state.pendingTrades.find((t) => {
-    if (t.status !== 'pending') return false;
-    const to = state.players.find((p) => p.id === t.toPlayerId);
-    return to?.isBot && !to.bankrupt;
+    if (t.status !== 'negotiating') return false;
+    const awaiting = state.players.find((p) => p.id === t.awaitingPlayerId);
+    return awaiting?.isBot && !awaiting.bankrupt;
   });
   if (botTrade) {
-    const bot = state.players.find((p) => p.id === botTrade.toPlayerId)!;
-    const offerValue =
+    const bot = state.players.find((p) => p.id === botTrade.awaitingPlayerId)!;
+    const botIsA = bot.id === botTrade.partyAId;
+    const otherId = botIsA ? botTrade.partyBId : botTrade.partyAId;
+    const other = state.players.find((p) => p.id === otherId)!;
+
+    const aValue =
       botTrade.offerCash +
       botTrade.offerJailCards * 50 +
       botTrade.offerPropertyIndices.reduce(
         (sum, i) => sum + (BOARD_SPACES[i].price ?? 0),
         0
       );
-    const requestValue =
+    const bValue =
       botTrade.requestCash +
       botTrade.requestJailCards * 50 +
       botTrade.requestPropertyIndices.reduce(
         (sum, i) => sum + (BOARD_SPACES[i].price ?? 0),
         0
       );
-    const goodDeal =
-      offerValue >= requestValue * 1.25 &&
-      bot.cash >= botTrade.requestCash + 100;
-    respondTrade(state, botTrade.id, bot.id, goodDeal ? 'accept' : 'decline');
+
+    const botGain = botIsA ? bValue : aValue;
+    const botGive = botIsA ? aValue : bValue;
+    const botCashSpent = botIsA ? botTrade.offerCash : botTrade.requestCash;
+    const proposalCount = botTrade.messages.filter((m) => m.kind === 'proposal').length;
+
+    if (botGain >= botGive * 1.15 && bot.cash >= botCashSpent + 100) {
+      respondTrade(state, botTrade.id, bot.id, 'accept');
+    } else if (botGive > 0 && botGain >= botGive * 0.55 && proposalCount < 4) {
+      // Bot mengajukan tawaran balik dengan penyesuaian uang tunai
+      const desiredCashDiff = Math.max(10, Math.ceil((botGive * 1.15 - botGain) / 10) * 10);
+      if (botIsA) {
+        const nextBCash = Math.min(other.cash, botTrade.requestCash + desiredCashDiff);
+        counterTrade(
+          state,
+          botTrade.id,
+          bot.id,
+          botTrade.offerCash,
+          nextBCash,
+          botTrade.offerPropertyIndices,
+          botTrade.requestPropertyIndices,
+          botTrade.offerJailCards,
+          botTrade.requestJailCards,
+          `Harga masih kurang pas nih, gimana kalau kamu tambah jadi $${nextBCash}?`
+        );
+      } else {
+        const nextACash = Math.min(other.cash, botTrade.offerCash + desiredCashDiff);
+        counterTrade(
+          state,
+          botTrade.id,
+          bot.id,
+          nextACash,
+          botTrade.requestCash,
+          botTrade.offerPropertyIndices,
+          botTrade.requestPropertyIndices,
+          botTrade.offerJailCards,
+          botTrade.requestJailCards,
+          `Tawarannya masih belum masuk, gimana kalau kamu bayar $${nextACash}?`
+        );
+      }
+    } else {
+      respondTrade(state, botTrade.id, bot.id, 'decline');
+    }
     return true;
   }
 

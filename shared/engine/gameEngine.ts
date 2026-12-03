@@ -24,6 +24,7 @@ import {
   PlayerState,
   PropertyState,
   TokenId,
+  TradeChatMessage,
 } from '../types.js';
 
 export type RngFn = () => number;
@@ -1308,6 +1309,73 @@ export function unmortgageProperty(
   );
 }
 
+function validateTradeTerms(
+  state: GameState,
+  partyA: PlayerState,
+  partyB: PlayerState,
+  aCash: number,
+  bCash: number,
+  aProps: number[],
+  bProps: number[],
+  aJail: number,
+  bJail: number
+): void {
+  if (aCash < 0 || bCash < 0 || aJail < 0 || bJail < 0) {
+    throw new Error('Nilai trade negatif tidak valid');
+  }
+  if (aCash > partyA.cash) throw new Error(`Uang tunai ${partyA.name} tidak cukup`);
+  if (bCash > partyB.cash) throw new Error(`Uang tunai ${partyB.name} tidak cukup`);
+  if (aJail > partyA.getOutOfJailCards.length) {
+    throw new Error(`Kartu Bebas Penjara ${partyA.name} tidak cukup`);
+  }
+  if (bJail > partyB.getOutOfJailCards.length) {
+    throw new Error(`Kartu Bebas Penjara ${partyB.name} tidak cukup`);
+  }
+
+  for (const idx of aProps) {
+    const prop = state.properties[idx];
+    const space = BOARD_SPACES[idx];
+    if (!prop || prop.ownerId !== partyA.id) {
+      throw new Error(`${partyA.name} tidak memiliki ${space?.name ?? idx}`);
+    }
+    if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
+      throw new Error(`Jual semua bangunan di grup ${space.colorGroup} sebelum trade ${space.name}`);
+    }
+  }
+
+  for (const idx of bProps) {
+    const prop = state.properties[idx];
+    const space = BOARD_SPACES[idx];
+    if (!prop || prop.ownerId !== partyB.id) {
+      throw new Error(`${partyB.name} tidak memiliki ${space?.name ?? idx}`);
+    }
+    if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
+      throw new Error(`${partyB.name} harus menjual bangunan di grup ${space.colorGroup} sebelum trade ${space.name}`);
+    }
+  }
+}
+
+function formatTradeSide(cash: number, props: number[], jailCards: number): string {
+  const parts: string[] = [];
+  if (cash > 0) parts.push(`$${cash}`);
+  for (const idx of props) parts.push(BOARD_SPACES[idx]?.name ?? `#${idx}`);
+  if (jailCards > 0) parts.push(`${jailCards} Kartu Bebas Penjara`);
+  return parts.length > 0 ? parts.join(' + ') : 'Tidak ada';
+}
+
+function buildProposalText(
+  partyA: PlayerState,
+  partyB: PlayerState,
+  aCash: number,
+  bCash: number,
+  aProps: number[],
+  bProps: number[],
+  aJail: number,
+  bJail: number
+): string {
+  return `${partyA.name}: ${formatTradeSide(aCash, aProps, aJail)}  ⇄  ${partyB.name}: ${formatTradeSide(bCash, bProps, bJail)}`;
+}
+
 export function proposeTrade(
   state: GameState,
   fromPlayerId: string,
@@ -1317,65 +1385,209 @@ export function proposeTrade(
   offerPropertyIndices: number[],
   requestPropertyIndices: number[],
   offerJailCards: number,
-  requestJailCards: number
+  requestJailCards: number,
+  initialNote?: string
 ) {
   if (state.phase === 'lobby' || state.phase === 'game_over') {
     throw new Error('Trade tidak tersedia saat ini');
   }
   if (fromPlayerId === toPlayerId) throw new Error('Tidak bisa trade dengan diri sendiri');
 
+  const existingOpen = state.pendingTrades.find(
+    (t) =>
+      t.status === 'negotiating' &&
+      ((t.partyAId === fromPlayerId && t.partyBId === toPlayerId) ||
+        (t.partyAId === toPlayerId && t.partyBId === fromPlayerId))
+  );
+  if (existingOpen) {
+    throw new Error('Sudah ada ruang negosiasi aktif dengan pemain ini');
+  }
+
   const from = getPlayer(state, fromPlayerId);
   const to = getPlayer(state, toPlayerId);
   if (from.bankrupt || to.bankrupt) throw new Error('Tidak bisa trade dengan pemain bangkrut');
 
-  if (offerCash < 0 || requestCash < 0 || offerJailCards < 0 || requestJailCards < 0) {
-    throw new Error('Nilai trade negatif tidak valid');
-  }
-  if (offerCash > from.cash) throw new Error('Uang tunaimu tidak cukup');
-  if (offerJailCards > from.getOutOfJailCards.length) {
-    throw new Error('Kartu Bebas Penjaramu tidak cukup');
-  }
-  if (requestJailCards > to.getOutOfJailCards.length) {
-    throw new Error(`${to.name} tidak memiliki cukup Kartu Bebas Penjara`);
-  }
+  const uniqueAProps = [...new Set(offerPropertyIndices)];
+  const uniqueBProps = [...new Set(requestPropertyIndices)];
 
-  for (const idx of offerPropertyIndices) {
-    const prop = state.properties[idx];
-    const space = BOARD_SPACES[idx];
-    if (!prop || prop.ownerId !== fromPlayerId) {
-      throw new Error(`Kamu tidak memiliki ${space?.name ?? idx}`);
-    }
-    if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-      throw new Error(`Jual semua bangunan di grup ${space.colorGroup} sebelum trade ${space.name}`);
-    }
-  }
+  validateTradeTerms(
+    state,
+    from,
+    to,
+    offerCash,
+    requestCash,
+    uniqueAProps,
+    uniqueBProps,
+    offerJailCards,
+    requestJailCards
+  );
 
-  for (const idx of requestPropertyIndices) {
-    const prop = state.properties[idx];
-    const space = BOARD_SPACES[idx];
-    if (!prop || prop.ownerId !== toPlayerId) {
-      throw new Error(`${to.name} tidak memiliki ${space?.name ?? idx}`);
-    }
-    if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
-      throw new Error(`${to.name} harus menjual bangunan di grup ${space.colorGroup} sebelum trade ${space.name}`);
-    }
+  const now = Date.now();
+  const messages: TradeChatMessage[] = [
+    {
+      id: nextId('tmsg'),
+      senderId: from.id,
+      senderName: from.name,
+      kind: 'proposal',
+      text: buildProposalText(
+        from,
+        to,
+        offerCash,
+        requestCash,
+        uniqueAProps,
+        uniqueBProps,
+        offerJailCards,
+        requestJailCards
+      ),
+      createdAt: now,
+    },
+  ];
+  const note = initialNote?.trim();
+  if (note) {
+    messages.push({
+      id: nextId('tmsg'),
+      senderId: from.id,
+      senderName: from.name,
+      kind: 'chat',
+      text: note.slice(0, 240),
+      createdAt: now + 1,
+    });
   }
 
   const offer = {
     id: nextId('trade'),
     fromPlayerId,
     toPlayerId,
+    partyAId: fromPlayerId,
+    partyBId: toPlayerId,
+    awaitingPlayerId: toPlayerId,
     offerCash,
     requestCash,
-    offerPropertyIndices: [...new Set(offerPropertyIndices)],
-    requestPropertyIndices: [...new Set(requestPropertyIndices)],
+    offerPropertyIndices: uniqueAProps,
+    requestPropertyIndices: uniqueBProps,
     offerJailCards,
     requestJailCards,
-    status: 'pending' as const,
+    messages,
+    status: 'negotiating' as const,
   };
   state.pendingTrades.push(offer);
-  addLog(state, 'trade', `${from.name} mengajukan penawaran trade kepada ${to.name}.`);
+  addLog(state, 'trade', `${from.name} membuka ruang negosiasi trade dengan ${to.name}.`);
   return offer;
+}
+
+export function counterTrade(
+  state: GameState,
+  tradeId: string,
+  senderId: string,
+  offerCash: number,
+  requestCash: number,
+  offerPropertyIndices: number[],
+  requestPropertyIndices: number[],
+  offerJailCards: number,
+  requestJailCards: number,
+  note?: string
+): void {
+  const trade = state.pendingTrades.find(
+    (t) => t.id === tradeId && t.status === 'negotiating'
+  );
+  if (!trade) throw new Error('Ruang negosiasi trade tidak ditemukan');
+  if (senderId !== trade.partyAId && senderId !== trade.partyBId) {
+    throw new Error('Kamu bukan peserta negosiasi ini');
+  }
+
+  const partyA = getPlayer(state, trade.partyAId);
+  const partyB = getPlayer(state, trade.partyBId);
+  const sender = senderId === partyA.id ? partyA : partyB;
+  const other = senderId === partyA.id ? partyB : partyA;
+
+  const uniqueAProps = [...new Set(offerPropertyIndices)];
+  const uniqueBProps = [...new Set(requestPropertyIndices)];
+
+  validateTradeTerms(
+    state,
+    partyA,
+    partyB,
+    offerCash,
+    requestCash,
+    uniqueAProps,
+    uniqueBProps,
+    offerJailCards,
+    requestJailCards
+  );
+
+  trade.offerCash = offerCash;
+  trade.requestCash = requestCash;
+  trade.offerPropertyIndices = uniqueAProps;
+  trade.requestPropertyIndices = uniqueBProps;
+  trade.offerJailCards = offerJailCards;
+  trade.requestJailCards = requestJailCards;
+  trade.awaitingPlayerId = other.id;
+
+  const now = Date.now();
+  trade.messages.push({
+    id: nextId('tmsg'),
+    senderId: sender.id,
+    senderName: sender.name,
+    kind: 'proposal',
+    text: buildProposalText(
+      partyA,
+      partyB,
+      offerCash,
+      requestCash,
+      uniqueAProps,
+      uniqueBProps,
+      offerJailCards,
+      requestJailCards
+    ),
+    createdAt: now,
+  });
+
+  const cleanNote = note?.trim();
+  if (cleanNote) {
+    trade.messages.push({
+      id: nextId('tmsg'),
+      senderId: sender.id,
+      senderName: sender.name,
+      kind: 'chat',
+      text: cleanNote.slice(0, 240),
+      createdAt: now + 1,
+    });
+  }
+
+  if (trade.messages.length > 80) {
+    trade.messages.splice(0, trade.messages.length - 80);
+  }
+  addLog(state, 'trade', `${sender.name} mengirim tawaran balik kepada ${other.name}.`);
+}
+
+export function sendTradeChat(
+  state: GameState,
+  tradeId: string,
+  senderId: string,
+  text: string
+): void {
+  const trade = state.pendingTrades.find(
+    (t) => t.id === tradeId && t.status === 'negotiating'
+  );
+  if (!trade) throw new Error('Ruang negosiasi trade tidak ditemukan');
+  if (senderId !== trade.partyAId && senderId !== trade.partyBId) {
+    throw new Error('Kamu bukan peserta negosiasi ini');
+  }
+  const clean = text.trim().slice(0, 240);
+  if (!clean) throw new Error('Pesan tidak boleh kosong');
+
+  const sender = getPlayer(state, senderId);
+  trade.messages.push({
+    id: nextId('tmsg'),
+    senderId: sender.id,
+    senderName: sender.name,
+    kind: 'chat',
+    text: clean,
+    createdAt: Date.now(),
+  });
+  if (trade.messages.length > 80) {
+    trade.messages.splice(0, trade.messages.length - 80);
+  }
 }
 
 export function respondTrade(
@@ -1384,41 +1596,49 @@ export function respondTrade(
   responderId: string,
   decision: 'accept' | 'decline' | 'cancel'
 ): void {
-  const trade = state.pendingTrades.find((t) => t.id === tradeId && t.status === 'pending');
-  if (!trade) throw new Error('Penawaran trade tidak ditemukan');
+  const trade = state.pendingTrades.find(
+    (t) => t.id === tradeId && t.status === 'negotiating'
+  );
+  if (!trade) throw new Error('Ruang negosiasi trade tidak ditemukan');
 
-  if (decision === 'cancel') {
-    if (trade.fromPlayerId !== responderId) throw new Error('Hanya pengaju yang bisa membatalkan');
-    trade.status = 'cancelled';
-    addLog(state, 'trade', 'Penawaran trade dibatalkan.');
+  if (responderId !== trade.partyAId && responderId !== trade.partyBId) {
+    throw new Error('Kamu bukan peserta negosiasi ini');
+  }
+
+  const responder = getPlayer(state, responderId);
+
+  if (decision === 'cancel' || decision === 'decline') {
+    trade.status = decision === 'cancel' ? 'cancelled' : 'declined';
+    trade.messages.push({
+      id: nextId('tmsg'),
+      senderId: responder.id,
+      senderName: responder.name,
+      kind: 'system',
+      text: `${responder.name} menolak/mengakhiri negosiasi trade.`,
+      createdAt: Date.now(),
+    });
+    addLog(state, 'trade', `${responder.name} menolak penawaran trade.`);
     return;
   }
 
-  if (trade.toPlayerId !== responderId) throw new Error('Hanya penerima yang bisa merespons');
-  if (decision === 'decline') {
-    trade.status = 'declined';
-    const to = getPlayer(state, trade.toPlayerId);
-    addLog(state, 'trade', `${to.name} menolak penawaran trade.`);
-    return;
+  if (trade.awaitingPlayerId !== responderId) {
+    throw new Error('Menunggu tanggapan pihak lawan untuk tawaran terbaru');
   }
 
-  const from = getPlayer(state, trade.fromPlayerId);
-  const to = getPlayer(state, trade.toPlayerId);
+  const from = getPlayer(state, trade.partyAId);
+  const to = getPlayer(state, trade.partyBId);
 
-  if (from.cash < trade.offerCash) throw new Error(`Uang ${from.name} tidak cukup`);
-  if (to.cash < trade.requestCash) throw new Error(`Uang ${to.name} tidak cukup`);
-  if (from.getOutOfJailCards.length < trade.offerJailCards) {
-    throw new Error(`${from.name} kekurangan Kartu Bebas Penjara`);
-  }
-  if (to.getOutOfJailCards.length < trade.requestJailCards) {
-    throw new Error(`${to.name} kekurangan Kartu Bebas Penjara`);
-  }
-  for (const idx of trade.offerPropertyIndices) {
-    if (state.properties[idx]?.ownerId !== from.id) throw new Error('Properti yang ditawarkan tidak lagi dimiliki');
-  }
-  for (const idx of trade.requestPropertyIndices) {
-    if (state.properties[idx]?.ownerId !== to.id) throw new Error('Properti yang diminta tidak lagi dimiliki');
-  }
+  validateTradeTerms(
+    state,
+    from,
+    to,
+    trade.offerCash,
+    trade.requestCash,
+    trade.offerPropertyIndices,
+    trade.requestPropertyIndices,
+    trade.offerJailCards,
+    trade.requestJailCards
+  );
 
   from.cash -= trade.offerCash;
   from.cash += trade.requestCash;
@@ -1470,7 +1690,15 @@ export function respondTrade(
   }
 
   trade.status = 'accepted';
-  addLog(state, 'trade', `${from.name} dan ${to.name} menyelesaikan transaksi trade!`);
+  trade.messages.push({
+    id: nextId('tmsg'),
+    senderId: responder.id,
+    senderName: responder.name,
+    kind: 'system',
+    text: `Kesepakatan tercapai! ${from.name} dan ${to.name} resmi bertukar aset.`,
+    createdAt: Date.now(),
+  });
+  addLog(state, 'trade', `${from.name} dan ${to.name} menyepakati transaksi trade!`);
 }
 
 export function resolveMortgageTransfer(
@@ -1548,9 +1776,9 @@ export function declareBankruptcy(state: GameState, playerId: string): void {
   state.bankruptCount += 1;
   state.debt = null;
 
-  // Cancel any pending trades involving bankrupt player
+  // Cancel any active trades involving bankrupt player
   for (const t of state.pendingTrades) {
-    if (t.status === 'pending' && (t.fromPlayerId === debtor.id || t.toPlayerId === debtor.id)) {
+    if (t.status === 'negotiating' && (t.partyAId === debtor.id || t.partyBId === debtor.id)) {
       t.status = 'cancelled';
     }
   }

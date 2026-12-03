@@ -10,6 +10,7 @@ interface SidebarProps {
   gameState: GameState;
   myPlayerId: string | null;
   onOpenTrade: () => void;
+  onOpenTradeRoom: (tradeId: string) => void;
   onSelectSpace: (index: number) => void;
   onError: (msg: string) => void;
 }
@@ -23,6 +24,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   gameState,
   myPlayerId,
   onOpenTrade,
+  onOpenTradeRoom,
   onSelectSpace,
   onError,
 }) => {
@@ -159,11 +161,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const myIncomingTrades = gameState.pendingTrades.filter(
-    (t) => t.status === 'pending' && t.toPlayerId === myPlayerId
-  );
-  const myOutgoingTrades = gameState.pendingTrades.filter(
-    (t) => t.status === 'pending' && t.fromPlayerId === myPlayerId
+  const myActiveTrades = gameState.pendingTrades.filter(
+    (t) => t.status === 'negotiating' && (t.partyAId === myPlayerId || t.partyBId === myPlayerId)
   );
 
   const myProperties = Object.values(gameState.properties).filter(
@@ -191,38 +190,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Penawaran Trade Tertunda */}
-      {(myIncomingTrades.length > 0 || myOutgoingTrades.length > 0) && (
+      {/* Ruang Negosiasi Trade Aktif */}
+      {myActiveTrades.length > 0 && (
         <div className="panel-card" style={{ padding: 14, borderColor: '#a855f7' }}>
-          <h3 style={{ margin: '0 0 10px', fontSize: '0.95rem' }}>Penawaran Trade</h3>
-          {myIncomingTrades.map((t) => {
-            const from = gameState.players.find((p) => p.id === t.fromPlayerId);
+          <h3 style={{ margin: '0 0 10px', fontSize: '0.95rem' }}>Ruang Negosiasi Trade Aktif</h3>
+          {myActiveTrades.map((t) => {
+            const partnerId = t.partyAId === myPlayerId ? t.partyBId : t.partyAId;
+            const partner = gameState.players.find((p) => p.id === partnerId);
+            const myTurn = t.awaitingPlayerId === myPlayerId;
             return (
               <div key={t.id} className="panel-card" style={{ background: '#0e172a', padding: 10, marginBottom: 8 }}>
-                <div style={{ fontSize: '0.83rem', marginBottom: 6 }}>
-                  <strong>{from?.name}</strong> menawarkan: ${t.offerCash}
-                  {t.offerJailCards > 0 && ` + ${t.offerJailCards} Kartu Bebas Penjara`}
-                  {t.offerPropertyIndices.length > 0 &&
-                    ` + ${t.offerPropertyIndices.map((i) => BOARD_SPACES[i].name).join(', ')}`}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <strong>Dengan {partner?.name}</strong>
+                  <span style={{ fontSize: '0.72rem', color: myTurn ? '#4ade80' : '#facc15', fontWeight: 700 }}>
+                    {myTurn ? 'Giliranmu!' : `Menunggu ${partner?.name}`}
+                  </span>
                 </div>
-                <div style={{ fontSize: '0.83rem', marginBottom: 8, color: '#cbd5e1' }}>
-                  Untuk ditukar dengan: ${t.requestCash}
-                  {t.requestJailCards > 0 && ` + ${t.requestJailCards} Kartu Bebas Penjara`}
-                  {t.requestPropertyIndices.length > 0 &&
-                    ` + ${t.requestPropertyIndices.map((i) => BOARD_SPACES[i].name).join(', ')}`}
+                <div style={{ fontSize: '0.78rem', color: '#cbd5e1', marginBottom: 8 }}>
+                  {t.messages.length} pesan/tawaran di ruang chat
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
-                    className="btn btn-success btn-sm"
-                    onClick={() =>
-                      emitAction('game:respond_trade', {
-                        roomId: gameState.roomId,
-                        tradeId: t.id,
-                        decision: 'accept',
-                      }).catch((e) => onError(e.message))
-                    }
+                    className="btn btn-primary btn-sm"
+                    style={{ flex: 1 }}
+                    onClick={() => onOpenTradeRoom(t.id)}
                   >
-                    Terima
+                    Buka Ruang Chat &amp; Tawar
                   </button>
                   <button
                     className="btn btn-danger btn-sm"
@@ -237,26 +230,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     Tolak
                   </button>
                 </div>
-              </div>
-            );
-          })}
-          {myOutgoingTrades.map((t) => {
-            const to = gameState.players.find((p) => p.id === t.toPlayerId);
-            return (
-              <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginBottom: 4 }}>
-                <span>Menunggu jawaban {to?.name}...</span>
-                <button
-                  className="btn btn-ghost btn-sm"
-                  onClick={() =>
-                    emitAction('game:respond_trade', {
-                      roomId: gameState.roomId,
-                      tradeId: t.id,
-                      decision: 'cancel',
-                    }).catch((e) => onError(e.message))
-                  }
-                >
-                  Batalkan
-                </button>
               </div>
             );
           })}
