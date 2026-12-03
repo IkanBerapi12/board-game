@@ -151,6 +151,28 @@ export interface TradeOffer {
   status: 'negotiating' | 'accepted' | 'declined' | 'cancelled';
 }
 
+export interface TradeListingBid {
+  id: string;
+  bidderId: string;
+  bidderName: string;
+  offerCash: number;
+  offerPropertyIndices: number[];
+  offerJailCards: number;
+  createdAt: number;
+}
+
+export interface TradeListing {
+  id: string;
+  sellerId: string;
+  sellerName: string;
+  propertyIndices: number[];
+  askingNote?: string;
+  bids: TradeListingBid[];
+  messages: TradeChatMessage[];
+  status: 'open' | 'completed' | 'cancelled';
+  acceptedBidId: string | null;
+}
+
 export interface PendingMortgageTransfer {
   playerId: string;
   propertyIndices: number[];
@@ -205,6 +227,7 @@ export interface GameState {
   } | null;
   pendingMortgageTransfers: PendingMortgageTransfer[];
   pendingTrades: TradeOffer[];
+  tradeListings: TradeListing[];
   turnEndNextAction: 'next_player' | 'roll_again';
   bankruptCount: number;
   winnerId: string | null;

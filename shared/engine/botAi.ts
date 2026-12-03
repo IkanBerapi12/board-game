@@ -21,6 +21,7 @@ import {
   respondTrade,
   rollDice,
   sellHouse,
+  submitListingBid,
   useJailCard,
 } from './gameEngine.js';
 
@@ -213,6 +214,43 @@ export function stepBot(state: GameState): boolean {
       respondTrade(state, botTrade.id, bot.id, 'decline');
     }
     return true;
+  }
+
+  // Compete on open Trade Listings if a bot has not bid yet and can make a decent offer
+  for (const listing of state.tradeListings) {
+    if (listing.status !== 'open') continue;
+    const candidateBot = state.players.find(
+      (p) =>
+        p.isBot &&
+        !p.bankrupt &&
+        p.id !== listing.sellerId &&
+        !listing.bids.some((b) => b.bidderId === p.id) &&
+        !listing.messages.some((m) => m.senderId === p.id)
+    );
+    if (!candidateBot) continue;
+
+    const listedValue = listing.propertyIndices.reduce(
+      (sum, idx) => sum + (BOARD_SPACES[idx].price ?? 0),
+      0
+    );
+    const maxCashOffer = Math.max(0, candidateBot.cash - 220);
+    if (maxCashOffer >= Math.max(40, Math.floor(listedValue * 0.6))) {
+      const offerCash = Math.min(maxCashOffer, Math.floor(listedValue * 1.05));
+      try {
+        submitListingBid(
+          state,
+          listing.id,
+          candidateBot.id,
+          offerCash,
+          [],
+          0,
+          `Saya berminat! Saya tawar $${offerCash} tunai.`
+        );
+        return true;
+      } catch {
+        // ignore invalid bid
+      }
+    }
   }
 
   // Auction turn

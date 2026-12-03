@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, VolumeX, LogOut, AlertTriangle, Trophy, BookOpen } from 'lucide-react';
 import { BOARD_SPACES } from '@shared/board';
 import { GameState } from '@shared/types';
@@ -11,6 +11,8 @@ import { TitleDeedModal } from './components/TitleDeedModal';
 import { AuctionModal } from './components/AuctionModal';
 import { TradeModal } from './components/TradeModal';
 import { TradeRoomModal } from './components/TradeRoomModal';
+import { CreateListingModal } from './components/CreateListingModal';
+import { ListingRoomModal } from './components/ListingRoomModal';
 import { RulesGuideModal } from './components/RulesGuideModal';
 
 const STORAGE_KEY = 'monopoly_session_v1';
@@ -20,7 +22,10 @@ export default function App() {
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [selectedSpace, setSelectedSpace] = useState<number | null>(null);
   const [showTrade, setShowTrade] = useState(false);
+  const [showCreateListing, setShowCreateListing] = useState(false);
   const [openTradeId, setOpenTradeId] = useState<string | null>(null);
+  const [openListingId, setOpenListingId] = useState<string | null>(null);
+  const autoOpenListingRef = useRef(false);
   const [minimizedTradeIds, setMinimizedTradeIds] = useState<Record<string, boolean>>({});
   const [showRules, setShowRules] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -68,6 +73,17 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!autoOpenListingRef.current || !gameState || !playerId) return;
+    const latestMine = [...(gameState.tradeListings ?? [])]
+      .reverse()
+      .find((l) => l.status === 'open' && l.sellerId === playerId);
+    if (latestMine) {
+      autoOpenListingRef.current = false;
+      setOpenListingId(latestMine.id);
+    }
+  }, [gameState, playerId]);
+
   const handleSessionReady = (roomId: string, pid: string, state: GameState) => {
     setPlayerId(pid);
     setGameState(state);
@@ -111,6 +127,13 @@ export default function App() {
       : undefined) ??
     myNegotiatingTrades.find((t) => !minimizedTradeIds[t.id]) ??
     null;
+
+  const activeListingRoom =
+    openListingId && gameState
+      ? (gameState.tradeListings ?? []).find(
+          (l) => l.id === openListingId && l.status === 'open'
+        ) ?? null
+      : null;
 
   return (
     <div className="app-shell">
@@ -215,10 +238,12 @@ export default function App() {
             gameState={gameState}
             myPlayerId={playerId}
             onOpenTrade={() => setShowTrade(true)}
+            onOpenCreateListing={() => setShowCreateListing(true)}
             onOpenTradeRoom={(tid) => {
               setMinimizedTradeIds((prev) => ({ ...prev, [tid]: false }));
               setOpenTradeId(tid);
             }}
+            onOpenListingRoom={(lid) => setOpenListingId(lid)}
             onSelectSpace={setSelectedSpace}
             onError={showError}
           />
@@ -251,6 +276,28 @@ export default function App() {
           myPlayerId={playerId}
           onCreated={() => setOpenTradeId(null)}
           onClose={() => setShowTrade(false)}
+          onError={showError}
+        />
+      )}
+
+      {gameState && showCreateListing && playerId && (
+        <CreateListingModal
+          gameState={gameState}
+          myPlayerId={playerId}
+          onCreated={() => {
+            autoOpenListingRef.current = true;
+          }}
+          onClose={() => setShowCreateListing(false)}
+          onError={showError}
+        />
+      )}
+
+      {gameState && activeListingRoom && playerId && (
+        <ListingRoomModal
+          gameState={gameState}
+          listing={activeListingRoom}
+          myPlayerId={playerId}
+          onMinimize={() => setOpenListingId(null)}
           onError={showError}
         />
       )}

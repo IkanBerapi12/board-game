@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import { BOARD_SPACES, MAX_BANK_HOTELS, MAX_BANK_HOUSES } from '../shared/board.js';
 import { CHANCE_CARDS, COMMUNITY_CHEST_CARDS } from '../shared/cards.js';
 import {
+  acceptListingBid,
   addPlayer,
   buildHouse,
   buyProperty,
   calculateRent,
+  cancelTradeListing,
   counterTrade,
   createInitialGameState,
+  createTradeListing,
   declareBankruptcy,
   declineProperty,
   endTurn,
@@ -24,8 +27,10 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendListingChat,
   sendTradeChat,
   startGame,
+  submitListingBid,
   unmortgageProperty,
   useJailCard,
 } from '../shared/engine/gameEngine.js';
@@ -393,6 +398,46 @@ test('Trade negotiation chat room supports bargaining counter-offers until accep
   assert.equal(trade2.status, 'negotiating');
   respondTrade(state, trade2.id, p1.id, 'decline');
   assert.equal(trade2.status, 'declined');
+});
+
+test('Bursa Lelang Tukar allows multiple competing buyers to bid properties & cash on a seller listing', () => {
+  const state = setupStartedGame(3);
+  const [p1, p2, p3] = state.players;
+  state.properties[39].ownerId = p1.id; // Boardwalk
+  state.properties[3].ownerId = p2.id; // Baltic
+  state.properties[5].ownerId = p3.id; // Reading Railroad
+
+  const listing = createTradeListing(state, p1.id, [39], 'Cari properti bagus atau tunai');
+  assert.equal(listing.status, 'open');
+
+  // Buyer 1 (p2) submits bid
+  submitListingBid(state, listing.id, p2.id, 150, [3], 0, 'Tawar Baltic + $150');
+  // Buyer 2 (p3) also wants Boardwalk and submits competing bid
+  submitListingBid(state, listing.id, p3.id, 220, [5], 0, 'Reading RR + $220!');
+  assert.equal(listing.bids.length, 2);
+
+  // Buyer 1 raises their competing bid
+  submitListingBid(state, listing.id, p2.id, 280, [3], 0);
+  assert.equal(listing.bids.length, 2); // updated in place
+  assert.equal(listing.bids[0].offerCash, 280);
+
+  // Public chat works
+  sendListingChat(state, listing.id, p1.id, 'Reading RR menarik sih!');
+
+  // Seller picks Buyer 2's bid
+  const p3Bid = listing.bids.find((b) => b.bidderId === p3.id)!;
+  acceptListingBid(state, listing.id, p1.id, p3Bid.id);
+
+  assert.equal(listing.status, 'completed');
+  assert.equal(state.properties[39].ownerId, p3.id);
+  assert.equal(state.properties[5].ownerId, p1.id);
+  assert.equal(p1.cash, 1500 + 220);
+  assert.equal(p3.cash, 1500 - 220);
+
+  // Seller can also cancel an open listing
+  const listing2 = createTradeListing(state, p1.id, [5]);
+  cancelTradeListing(state, listing2.id, p1.id);
+  assert.equal(listing2.status, 'cancelled');
 });
 
 test('Debt resolution & bankruptcy to Bank triggers auctions, and Short Game ends on 2nd bankruptcy', () => {

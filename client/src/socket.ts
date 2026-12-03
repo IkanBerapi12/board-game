@@ -1,11 +1,14 @@
 import { Peer, DataConnection } from 'peerjs';
 import {
+  acceptListingBid,
   addPlayer,
   buildHouse,
   buyProperty,
+  cancelTradeListing,
   checkTimeLimitEnd,
   counterTrade,
   createInitialGameState,
+  createTradeListing,
   declareBankruptcy,
   declineProperty,
   endTurn,
@@ -21,9 +24,11 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendListingChat,
   sendTradeChat,
   setGameSettings,
   startGame,
+  submitListingBid,
   unmortgageProperty,
   useJailCard,
 } from '@shared/engine/gameEngine';
@@ -331,6 +336,44 @@ class PeerTransport {
           playerId,
           String(payload.text ?? '')
         );
+        break;
+      case 'game:create_listing':
+        createTradeListing(
+          state,
+          playerId,
+          (payload.propertyIndices as number[]) ?? [],
+          payload.askingNote ? String(payload.askingNote) : undefined
+        );
+        break;
+      case 'game:bid_listing':
+        submitListingBid(
+          state,
+          String(payload.listingId),
+          playerId,
+          Number(payload.offerCash ?? 0),
+          (payload.offerPropertyIndices as number[]) ?? [],
+          Number(payload.offerJailCards ?? 0),
+          payload.note ? String(payload.note) : undefined
+        );
+        break;
+      case 'game:listing_chat':
+        sendListingChat(
+          state,
+          String(payload.listingId),
+          playerId,
+          String(payload.text ?? '')
+        );
+        break;
+      case 'game:accept_listing_bid':
+        acceptListingBid(
+          state,
+          String(payload.listingId),
+          playerId,
+          String(payload.bidId)
+        );
+        break;
+      case 'game:cancel_listing':
+        cancelTradeListing(state, String(payload.listingId), playerId);
         break;
       case 'game:respond_trade':
         respondTrade(

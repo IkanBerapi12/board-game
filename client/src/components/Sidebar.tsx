@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeftRight, Home, Building2, Clock, ScrollText, Users } from 'lucide-react';
+import { ArrowLeftRight, Home, Building2, Clock, ScrollText, Users, Store } from 'lucide-react';
 import { BOARD_SPACES, COLOR_GROUP_HEX, TOKENS } from '@shared/board';
 import { GameState } from '@shared/types';
 import { calculatePlayerNetWorth } from './netWorth';
@@ -10,7 +10,9 @@ interface SidebarProps {
   gameState: GameState;
   myPlayerId: string | null;
   onOpenTrade: () => void;
+  onOpenCreateListing: () => void;
   onOpenTradeRoom: (tradeId: string) => void;
+  onOpenListingRoom: (listingId: string) => void;
   onSelectSpace: (index: number) => void;
   onError: (msg: string) => void;
 }
@@ -24,7 +26,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   gameState,
   myPlayerId,
   onOpenTrade,
+  onOpenCreateListing,
   onOpenTradeRoom,
+  onOpenListingRoom,
   onSelectSpace,
   onError,
 }) => {
@@ -164,6 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const myActiveTrades = gameState.pendingTrades.filter(
     (t) => t.status === 'negotiating' && (t.partyAId === myPlayerId || t.partyBId === myPlayerId)
   );
+  const openListings = (gameState.tradeListings ?? []).filter((l) => l.status === 'open');
 
   const myProperties = Object.values(gameState.properties).filter(
     (p) => p.ownerId === myPlayerId
@@ -189,6 +194,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
       </div>
+
+      {/* Bursa Lelang Tukar Terbuka */}
+      {openListings.length > 0 && (
+        <div className="panel-card" style={{ padding: 14, borderColor: '#eab308' }}>
+          <h3 style={{ margin: '0 0 10px', fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Store size={16} color="#facc15" /> Bursa Lelang Tukar ({openListings.length})
+          </h3>
+          {openListings.map((l) => {
+            const propsLabel = l.propertyIndices.map((i) => BOARD_SPACES[i]?.name).join(' + ');
+            const isMine = l.sellerId === myPlayerId;
+            return (
+              <div key={l.id} className="panel-card" style={{ background: '#0e172a', padding: 10, marginBottom: 8 }}>
+                <div style={{ fontWeight: 700, fontSize: '0.84rem', marginBottom: 3 }}>
+                  {l.sellerName} menawarkan: <span style={{ color: '#facc15' }}>{propsLabel}</span>
+                </div>
+                <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginBottom: 8 }}>
+                  {l.bids.length} tawaran masuk • {l.messages.length} pesan
+                </div>
+                <button
+                  className="btn btn-warning btn-sm"
+                  style={{ width: '100%' }}
+                  onClick={() => onOpenListingRoom(l.id)}
+                >
+                  {isMine ? 'Kelola Tawaran & Chat' : 'Lihat & Ikut Tawar'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Ruang Negosiasi Trade Aktif */}
       {myActiveTrades.length > 0 && (
@@ -245,9 +280,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {myPlayerId &&
             !gameState.players.find((p) => p.id === myPlayerId)?.bankrupt &&
             gameState.phase !== 'game_over' && (
-              <button className="btn btn-primary btn-sm" onClick={onOpenTrade}>
-                <ArrowLeftRight size={14} /> Trade
-              </button>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button className="btn btn-warning btn-sm" onClick={onOpenCreateListing} title="Lelang tukar terbuka ke semua pembeli">
+                  <Store size={14} /> Bursa
+                </button>
+                <button className="btn btn-primary btn-sm" onClick={onOpenTrade} title="Trade langsung 1-on-1">
+                  <ArrowLeftRight size={14} /> Trade
+                </button>
+              </div>
             )}
         </div>
 

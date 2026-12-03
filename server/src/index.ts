@@ -5,9 +5,12 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { Server } from 'socket.io';
 import {
+  acceptListingBid,
   buildHouse,
   buyProperty,
+  cancelTradeListing,
   counterTrade,
+  createTradeListing,
   declareBankruptcy,
   declineProperty,
   endTurn,
@@ -22,9 +25,11 @@ import {
   rollDice,
   sellAllBuildingsInGroup,
   sellHouse,
+  sendListingChat,
   sendTradeChat,
   setGameSettings,
   startGame,
+  submitListingBid,
   unmortgageProperty,
   useJailCard,
 } from '../../shared/engine/gameEngine.js';
@@ -315,6 +320,69 @@ io.on('connection', (socket) => {
     (payload: { roomId: string; tradeId: string; text: string }, ack?: AckFn) => {
       withAction(socket.id, payload.roomId, ack, (state, playerId) => {
         sendTradeChat(state, payload.tradeId, playerId, payload.text);
+      });
+    }
+  );
+
+  socket.on(
+    'game:create_listing',
+    (payload: { roomId: string; propertyIndices: number[]; askingNote?: string }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        createTradeListing(state, playerId, payload.propertyIndices, payload.askingNote);
+      });
+    }
+  );
+
+  socket.on(
+    'game:bid_listing',
+    (
+      payload: {
+        roomId: string;
+        listingId: string;
+        offerCash: number;
+        offerPropertyIndices: number[];
+        offerJailCards: number;
+        note?: string;
+      },
+      ack?: AckFn
+    ) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        submitListingBid(
+          state,
+          payload.listingId,
+          playerId,
+          payload.offerCash,
+          payload.offerPropertyIndices,
+          payload.offerJailCards,
+          payload.note
+        );
+      });
+    }
+  );
+
+  socket.on(
+    'game:listing_chat',
+    (payload: { roomId: string; listingId: string; text: string }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        sendListingChat(state, payload.listingId, playerId, payload.text);
+      });
+    }
+  );
+
+  socket.on(
+    'game:accept_listing_bid',
+    (payload: { roomId: string; listingId: string; bidId: string }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        acceptListingBid(state, payload.listingId, playerId, payload.bidId);
+      });
+    }
+  );
+
+  socket.on(
+    'game:cancel_listing',
+    (payload: { roomId: string; listingId: string }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        cancelTradeListing(state, payload.listingId, playerId);
       });
     }
   );

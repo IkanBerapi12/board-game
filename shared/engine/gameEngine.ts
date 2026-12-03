@@ -113,6 +113,7 @@ export function createInitialGameState(
     pendingUtilityCard: null,
     pendingMortgageTransfers: [],
     pendingTrades: [],
+    tradeListings: [],
     turnEndNextAction: 'next_player',
     bankruptCount: 0,
     winnerId: null,
@@ -1628,7 +1629,7 @@ export function respondTrade(
   const from = getPlayer(state, trade.partyAId);
   const to = getPlayer(state, trade.partyBId);
 
-  validateTradeTerms(
+  executeAssetSwap(
     state,
     from,
     to,
@@ -1640,55 +1641,6 @@ export function respondTrade(
     trade.requestJailCards
   );
 
-  from.cash -= trade.offerCash;
-  from.cash += trade.requestCash;
-  to.cash -= trade.requestCash;
-  to.cash += trade.offerCash;
-
-  for (let i = 0; i < trade.offerJailCards; i++) {
-    const c = from.getOutOfJailCards.pop()!;
-    to.getOutOfJailCards.push(c);
-  }
-  for (let i = 0; i < trade.requestJailCards; i++) {
-    const c = to.getOutOfJailCards.pop()!;
-    from.getOutOfJailCards.push(c);
-  }
-
-  const toMortgaged: number[] = [];
-  for (const idx of trade.offerPropertyIndices) {
-    state.properties[idx].ownerId = to.id;
-    if (state.properties[idx].mortgaged) toMortgaged.push(idx);
-  }
-  const fromMortgaged: number[] = [];
-  for (const idx of trade.requestPropertyIndices) {
-    state.properties[idx].ownerId = from.id;
-    if (state.properties[idx].mortgaged) fromMortgaged.push(idx);
-  }
-
-  // Rulebook p.6: acquiring mortgaged property incurs immediate 10% fee
-  if (toMortgaged.length > 0) {
-    for (const idx of toMortgaged) {
-      const fee = Math.ceil((BOARD_SPACES[idx].mortgage ?? 0) / 10);
-      to.cash = Math.max(0, to.cash - fee);
-    }
-    state.pendingMortgageTransfers.push({
-      playerId: to.id,
-      propertyIndices: toMortgaged,
-      fromReason: 'trade',
-    });
-  }
-  if (fromMortgaged.length > 0) {
-    for (const idx of fromMortgaged) {
-      const fee = Math.ceil((BOARD_SPACES[idx].mortgage ?? 0) / 10);
-      from.cash = Math.max(0, from.cash - fee);
-    }
-    state.pendingMortgageTransfers.push({
-      playerId: from.id,
-      propertyIndices: fromMortgaged,
-      fromReason: 'trade',
-    });
-  }
-
   trade.status = 'accepted';
   trade.messages.push({
     id: nextId('tmsg'),
@@ -1699,6 +1651,335 @@ export function respondTrade(
     createdAt: Date.now(),
   });
   addLog(state, 'trade', `${from.name} dan ${to.name} menyepakati transaksi trade!`);
+}
+
+function executeAssetSwap(
+  state: GameState,
+  partyA: PlayerState,
+  partyB: PlayerState,
+  aCash: number,
+  bCash: number,
+  aProps: number[],
+  bProps: number[],
+  aJail: number,
+  bJail: number
+): void {
+  validateTradeTerms(state, partyA, partyB, aCash, bCash, aProps, bProps, aJail, bJail);
+
+  partyA.cash -= aCash;
+  partyA.cash += bCash;
+  partyB.cash -= bCash;
+  partyB.cash += aCash;
+
+  for (let i = 0; i < aJail; i++) {
+    partyB.getOutOfJailCards.push(partyA.getOutOfJailCards.pop()!);
+  }
+  for (let i = 0; i < bJail; i++) {
+    partyA.getOutOfJailCards.push(partyB.getOutOfJailCards.pop()!);
+  }
+
+  const toBMortgaged: number[] = [];
+  for (const idx of aProps) {
+    state.properties[idx].ownerId = partyB.id;
+    if (state.properties[idx].mortgaged) toBMortgaged.push(idx);
+  }
+  const toAMortgaged: number[] = [];
+  for (const idx of bProps) {
+    state.properties[idx].ownerId = partyA.id;
+    if (state.properties[idx].mortgaged) toAMortgaged.push(idx);
+  }
+
+  // Rulebook p.6: acquiring mortgaged property incurs immediate 10% fee
+  if (toBMortgaged.length > 0) {
+    for (const idx of toBMortgaged) {
+      const fee = Math.ceil((BOARD_SPACES[idx].mortgage ?? 0) / 10);
+      partyB.cash = Math.max(0, partyB.cash - fee);
+    }
+    state.pendingMortgageTransfers.push({
+      playerId: partyB.id,
+      propertyIndices: toBMortgaged,
+      fromReason: 'trade',
+    });
+  }
+  if (toAMortgaged.length > 0) {
+    for (const idx of toAMortgaged) {
+      const fee = Math.ceil((BOARD_SPACES[idx].mortgage ?? 0) / 10);
+      partyA.cash = Math.max(0, partyA.cash - fee);
+    }
+    state.pendingMortgageTransfers.push({
+      playerId: partyA.id,
+      propertyIndices: toAMortgaged,
+      fromReason: 'trade',
+    });
+  }
+}
+
+export function createTradeListing(
+  state: GameState,
+  sellerId: string,
+  propertyIndices: number[],
+  askingNote?: string
+) {
+  if (state.phase === 'lobby' || state.phase === 'game_over') {
+    throw new Error('Bursa tukar tidak tersedia saat ini');
+  }
+  const seller = getPlayer(state, sellerId);
+  if (seller.bankrupt) throw new Error('Pemain bangkrut tidak dapat membuka bursa');
+
+  const uniqueProps = [...new Set(propertyIndices)];
+  if (uniqueProps.length === 0) {
+    throw new Error('Pilih minimal 1 daerah/properti untuk ditawarkan di bursa');
+  }
+
+  for (const idx of uniqueProps) {
+    const prop = state.properties[idx];
+    const space = BOARD_SPACES[idx];
+    if (!prop || prop.ownerId !== sellerId) {
+      throw new Error(`Kamu tidak memiliki ${space?.name ?? idx}`);
+    }
+    if (space.colorGroup && groupHasAnyBuildings(state, space.colorGroup)) {
+      throw new Error(`Jual semua bangunan di grup ${space.colorGroup} sebelum menawarkan ${space.name}`);
+    }
+    const alreadyListed = state.tradeListings.some(
+      (l) => l.status === 'open' && l.sellerId === sellerId && l.propertyIndices.includes(idx)
+    );
+    if (alreadyListed) {
+      throw new Error(`${space.name} sudah terdaftar di bursa lelang tukar yang aktif`);
+    }
+  }
+
+  const propNames = uniqueProps.map((i) => BOARD_SPACES[i]?.name ?? `#${i}`).join(' + ');
+  const now = Date.now();
+  const messages: TradeChatMessage[] = [
+    {
+      id: nextId('lmsg'),
+      senderId: seller.id,
+      senderName: seller.name,
+      kind: 'proposal',
+      text: `${seller.name} membuka Bursa Lelang Tukar untuk: ${propNames}`,
+      createdAt: now,
+    },
+  ];
+  const note = askingNote?.trim();
+  if (note) {
+    messages.push({
+      id: nextId('lmsg'),
+      senderId: seller.id,
+      senderName: seller.name,
+      kind: 'chat',
+      text: note.slice(0, 240),
+      createdAt: now + 1,
+    });
+  }
+
+  const listing = {
+    id: nextId('list'),
+    sellerId: seller.id,
+    sellerName: seller.name,
+    propertyIndices: uniqueProps,
+    askingNote: note || undefined,
+    bids: [],
+    messages,
+    status: 'open' as const,
+    acceptedBidId: null,
+  };
+  state.tradeListings.push(listing);
+  addLog(state, 'trade', `${seller.name} menawarkan ${propNames} di Bursa Lelang Tukar.`);
+  return listing;
+}
+
+export function submitListingBid(
+  state: GameState,
+  listingId: string,
+  bidderId: string,
+  offerCash: number,
+  offerPropertyIndices: number[],
+  offerJailCards: number,
+  note?: string
+): void {
+  const listing = state.tradeListings.find((l) => l.id === listingId && l.status === 'open');
+  if (!listing) throw new Error('Bursa lelang tukar tidak ditemukan atau sudah ditutup');
+  if (listing.sellerId === bidderId) {
+    throw new Error('Penjual tidak bisa menawar daerahnya sendiri');
+  }
+
+  const seller = getPlayer(state, listing.sellerId);
+  const bidder = getPlayer(state, bidderId);
+  if (bidder.bankrupt) throw new Error('Pemain bangkrut tidak dapat menawar');
+
+  const uniqueProps = [...new Set(offerPropertyIndices)];
+  if (offerCash <= 0 && uniqueProps.length === 0 && offerJailCards <= 0) {
+    throw new Error('Tawaran tidak boleh kosong (tawarkan uang, properti, atau kartu)');
+  }
+
+  validateTradeTerms(
+    state,
+    seller,
+    bidder,
+    0,
+    offerCash,
+    listing.propertyIndices,
+    uniqueProps,
+    0,
+    offerJailCards
+  );
+
+  const now = Date.now();
+  const existingIdx = listing.bids.findIndex((b) => b.bidderId === bidderId);
+  const bid = {
+    id: existingIdx >= 0 ? listing.bids[existingIdx].id : nextId('lbid'),
+    bidderId: bidder.id,
+    bidderName: bidder.name,
+    offerCash,
+    offerPropertyIndices: uniqueProps,
+    offerJailCards,
+    createdAt: now,
+  };
+  if (existingIdx >= 0) {
+    listing.bids[existingIdx] = bid;
+  } else {
+    listing.bids.push(bid);
+  }
+
+  listing.messages.push({
+    id: nextId('lmsg'),
+    senderId: bidder.id,
+    senderName: bidder.name,
+    kind: 'proposal',
+    text: `${bidder.name} menawar: ${formatTradeSide(offerCash, uniqueProps, offerJailCards)}`,
+    createdAt: now,
+  });
+
+  const cleanNote = note?.trim();
+  if (cleanNote) {
+    listing.messages.push({
+      id: nextId('lmsg'),
+      senderId: bidder.id,
+      senderName: bidder.name,
+      kind: 'chat',
+      text: cleanNote.slice(0, 240),
+      createdAt: now + 1,
+    });
+  }
+  if (listing.messages.length > 100) {
+    listing.messages.splice(0, listing.messages.length - 100);
+  }
+
+  addLog(
+    state,
+    'trade',
+    `${bidder.name} mengajukan tawaran (${formatTradeSide(offerCash, uniqueProps, offerJailCards)}) di bursa ${seller.name}.`
+  );
+}
+
+export function sendListingChat(
+  state: GameState,
+  listingId: string,
+  senderId: string,
+  text: string
+): void {
+  const listing = state.tradeListings.find((l) => l.id === listingId && l.status === 'open');
+  if (!listing) throw new Error('Bursa lelang tukar tidak ditemukan atau sudah ditutup');
+  const sender = getPlayer(state, senderId);
+  if (sender.bankrupt) throw new Error('Pemain bangkrut tidak dapat mengirim chat');
+  const clean = text.trim().slice(0, 240);
+  if (!clean) throw new Error('Pesan tidak boleh kosong');
+
+  listing.messages.push({
+    id: nextId('lmsg'),
+    senderId: sender.id,
+    senderName: sender.name,
+    kind: 'chat',
+    text: clean,
+    createdAt: Date.now(),
+  });
+  if (listing.messages.length > 100) {
+    listing.messages.splice(0, listing.messages.length - 100);
+  }
+}
+
+export function acceptListingBid(
+  state: GameState,
+  listingId: string,
+  sellerId: string,
+  bidId: string
+): void {
+  const listing = state.tradeListings.find((l) => l.id === listingId && l.status === 'open');
+  if (!listing) throw new Error('Bursa lelang tukar tidak ditemukan atau sudah ditutup');
+  if (listing.sellerId !== sellerId) {
+    throw new Error('Hanya penjual yang dapat memilih dan menyetujui tawaran');
+  }
+
+  const bid = listing.bids.find((b) => b.id === bidId);
+  if (!bid) throw new Error('Tawaran pembeli tidak ditemukan');
+
+  const seller = getPlayer(state, listing.sellerId);
+  const bidder = getPlayer(state, bid.bidderId);
+  if (bidder.bankrupt) throw new Error('Pembeli sudah bangkrut');
+
+  executeAssetSwap(
+    state,
+    seller,
+    bidder,
+    0,
+    bid.offerCash,
+    listing.propertyIndices,
+    bid.offerPropertyIndices,
+    0,
+    bid.offerJailCards
+  );
+
+  listing.status = 'completed';
+  listing.acceptedBidId = bid.id;
+  listing.messages.push({
+    id: nextId('lmsg'),
+    senderId: seller.id,
+    senderName: seller.name,
+    kind: 'system',
+    text: `Kesepakatan tercapai! ${seller.name} menerima tawaran ${bidder.name} (${formatTradeSide(bid.offerCash, bid.offerPropertyIndices, bid.offerJailCards)}).`,
+    createdAt: Date.now(),
+  });
+
+  // Tutup/bersihkan bursa terbuka lain yang propertinya baru saja berpindah tangan
+  const tradedSet = new Set([...listing.propertyIndices, ...bid.offerPropertyIndices]);
+  for (const other of state.tradeListings) {
+    if (other.id === listing.id || other.status !== 'open') continue;
+    if (other.propertyIndices.some((idx) => tradedSet.has(idx))) {
+      other.status = 'cancelled';
+    } else {
+      other.bids = other.bids.filter(
+        (b) => !b.offerPropertyIndices.some((idx) => tradedSet.has(idx))
+      );
+    }
+  }
+
+  addLog(
+    state,
+    'trade',
+    `${seller.name} menyepakati tawaran ${bidder.name} di Bursa Lelang Tukar!`
+  );
+}
+
+export function cancelTradeListing(
+  state: GameState,
+  listingId: string,
+  sellerId: string
+): void {
+  const listing = state.tradeListings.find((l) => l.id === listingId && l.status === 'open');
+  if (!listing) throw new Error('Bursa lelang tukar tidak ditemukan');
+  if (listing.sellerId !== sellerId) {
+    throw new Error('Hanya penjual yang dapat menutup bursa ini');
+  }
+  listing.status = 'cancelled';
+  listing.messages.push({
+    id: nextId('lmsg'),
+    senderId: sellerId,
+    senderName: listing.sellerName,
+    kind: 'system',
+    text: `${listing.sellerName} menutup bursa lelang tukar.`,
+    createdAt: Date.now(),
+  });
+  addLog(state, 'trade', `${listing.sellerName} menutup bursa lelang tukarnya.`);
 }
 
 export function resolveMortgageTransfer(
@@ -1776,10 +2057,19 @@ export function declareBankruptcy(state: GameState, playerId: string): void {
   state.bankruptCount += 1;
   state.debt = null;
 
-  // Cancel any active trades involving bankrupt player
+  // Cancel any active trades and listings involving bankrupt player
   for (const t of state.pendingTrades) {
     if (t.status === 'negotiating' && (t.partyAId === debtor.id || t.partyBId === debtor.id)) {
       t.status = 'cancelled';
+    }
+  }
+  for (const l of state.tradeListings) {
+    if (l.status === 'open') {
+      if (l.sellerId === debtor.id) {
+        l.status = 'cancelled';
+      } else {
+        l.bids = l.bids.filter((b) => b.bidderId !== debtor.id);
+      }
     }
   }
 
