@@ -4,8 +4,8 @@ export const CHANCE_CARDS: GameCard[] = [
   {
     id: 'ch_boardwalk',
     deck: 'chance',
-    title: 'Maju ke Boardwalk',
-    description: 'Jalan-jalan ke Boardwalk. Majukan bidakmu ke Boardwalk.',
+    title: 'Maju ke SCBD Jakarta',
+    description: 'Jalan-jalan ke SCBD Jakarta. Majukan bidakmu ke SCBD Jakarta.',
     action: { kind: 'move_to', targetIndex: 39, collectGo: true },
   },
   {
@@ -18,15 +18,15 @@ export const CHANCE_CARDS: GameCard[] = [
   {
     id: 'ch_illinois',
     deck: 'chance',
-    title: 'Maju ke Illinois Avenue',
-    description: 'Maju ke Illinois Avenue. Jika melewati GO, terima $200.',
+    title: 'Maju ke Raja Ampat',
+    description: 'Maju ke Raja Ampat. Jika melewati GO, terima $200.',
     action: { kind: 'move_to', targetIndex: 24, collectGo: true },
   },
   {
     id: 'ch_st_charles',
     deck: 'chance',
-    title: 'Maju ke St. Charles Place',
-    description: 'Maju ke St. Charles Place. Jika melewati GO, terima $200.',
+    title: 'Maju ke Danau Toba',
+    description: 'Maju ke Danau Toba. Jika melewati GO, terima $200.',
     action: { kind: 'move_to', targetIndex: 11, collectGo: true },
   },
   {
@@ -99,8 +99,8 @@ export const CHANCE_CARDS: GameCard[] = [
   {
     id: 'ch_reading_rr',
     deck: 'chance',
-    title: 'Perjalanan ke Reading Railroad',
-    description: 'Pergi ke Reading Railroad. Jika melewati GO, terima $200.',
+    title: 'Perjalanan ke Stasiun Gambir',
+    description: 'Pergi ke Stasiun Gambir. Jika melewati GO, terima $200.',
     action: { kind: 'move_to', targetIndex: 5, collectGo: true },
   },
   {

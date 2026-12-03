@@ -46,7 +46,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 0, name: 'GO (Mulai)', type: 'go' },
   {
     index: 1,
-    name: 'Mediterranean Avenue',
+    name: 'Kota Tua',
     type: 'property',
     colorGroup: 'brown',
     price: 60,
@@ -57,7 +57,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 2, name: 'Dana Umum', type: 'community_chest' },
   {
     index: 3,
-    name: 'Baltic Avenue',
+    name: 'Kota Lama',
     type: 'property',
     colorGroup: 'brown',
     price: 60,
@@ -68,7 +68,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 4, name: 'Pajak Penghasilan', type: 'tax', taxAmount: 200 },
   {
     index: 5,
-    name: 'Reading Railroad',
+    name: 'Stasiun Gambir',
     type: 'railroad',
     price: 200,
     railroadRents: [25, 50, 100, 200],
@@ -76,7 +76,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 6,
-    name: 'Oriental Avenue',
+    name: 'Jalan Braga',
     type: 'property',
     colorGroup: 'light_blue',
     price: 100,
@@ -87,7 +87,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 7, name: 'Kesempatan', type: 'chance' },
   {
     index: 8,
-    name: 'Vermont Avenue',
+    name: 'Malioboro',
     type: 'property',
     colorGroup: 'light_blue',
     price: 100,
@@ -97,7 +97,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 9,
-    name: 'Connecticut Avenue',
+    name: 'Tunjungan',
     type: 'property',
     colorGroup: 'light_blue',
     price: 120,
@@ -108,7 +108,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 10, name: 'Penjara / Berkunjung', type: 'jail' },
   {
     index: 11,
-    name: 'St. Charles Place',
+    name: 'Danau Toba',
     type: 'property',
     colorGroup: 'pink',
     price: 140,
@@ -118,14 +118,14 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 12,
-    name: 'Electric Company',
+    name: 'Listrik PLN',
     type: 'utility',
     price: 150,
     mortgage: 75,
   },
   {
     index: 13,
-    name: 'States Avenue',
+    name: 'Jam Gadang',
     type: 'property',
     colorGroup: 'pink',
     price: 140,
@@ -135,7 +135,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 14,
-    name: 'Virginia Avenue',
+    name: 'Jembatan Ampera',
     type: 'property',
     colorGroup: 'pink',
     price: 160,
@@ -145,7 +145,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 15,
-    name: 'Pennsylvania Railroad',
+    name: 'Stasiun Bandung',
     type: 'railroad',
     price: 200,
     railroadRents: [25, 50, 100, 200],
@@ -153,7 +153,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 16,
-    name: 'St. James Place',
+    name: 'Pantai Losari',
     type: 'property',
     colorGroup: 'orange',
     price: 180,
@@ -164,7 +164,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 17, name: 'Dana Umum', type: 'community_chest' },
   {
     index: 18,
-    name: 'Tennessee Avenue',
+    name: 'Bunaken',
     type: 'property',
     colorGroup: 'orange',
     price: 180,
@@ -174,7 +174,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 19,
-    name: 'New York Avenue',
+    name: 'Labuan Bajo',
     type: 'property',
     colorGroup: 'orange',
     price: 200,
@@ -185,7 +185,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 20, name: 'Parkir Gratis', type: 'free_parking' },
   {
     index: 21,
-    name: 'Kentucky Avenue',
+    name: 'Gunung Bromo',
     type: 'property',
     colorGroup: 'red',
     price: 220,
@@ -196,7 +196,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 22, name: 'Kesempatan', type: 'chance' },
   {
     index: 23,
-    name: 'Indiana Avenue',
+    name: 'Kawah Ijen',
     type: 'property',
     colorGroup: 'red',
     price: 220,
@@ -206,7 +206,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 24,
-    name: 'Illinois Avenue',
+    name: 'Raja Ampat',
     type: 'property',
     colorGroup: 'red',
     price: 240,
@@ -216,7 +216,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 25,
-    name: 'B. & O. Railroad',
+    name: 'Stasiun Tugu',
     type: 'railroad',
     price: 200,
     railroadRents: [25, 50, 100, 200],
@@ -224,7 +224,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 26,
-    name: 'Atlantic Avenue',
+    name: 'Pantai Kuta',
     type: 'property',
     colorGroup: 'yellow',
     price: 260,
@@ -234,7 +234,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 27,
-    name: 'Ventnor Avenue',
+    name: 'Ubud',
     type: 'property',
     colorGroup: 'yellow',
     price: 260,
@@ -244,14 +244,14 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 28,
-    name: 'Water Works',
+    name: 'Air PDAM',
     type: 'utility',
     price: 150,
     mortgage: 75,
   },
   {
     index: 29,
-    name: 'Marvin Gardens',
+    name: 'Nusa Dua',
     type: 'property',
     colorGroup: 'yellow',
     price: 280,
@@ -262,7 +262,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 30, name: 'Masuk Penjara', type: 'go_to_jail' },
   {
     index: 31,
-    name: 'Pacific Avenue',
+    name: 'IKN Nusantara',
     type: 'property',
     colorGroup: 'green',
     price: 300,
@@ -272,7 +272,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 32,
-    name: 'North Carolina Avenue',
+    name: 'Jalan Thamrin',
     type: 'property',
     colorGroup: 'green',
     price: 300,
@@ -283,7 +283,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 33, name: 'Dana Umum', type: 'community_chest' },
   {
     index: 34,
-    name: 'Pennsylvania Avenue',
+    name: 'Jalan Sudirman',
     type: 'property',
     colorGroup: 'green',
     price: 320,
@@ -293,7 +293,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   },
   {
     index: 35,
-    name: 'Short Line Railroad',
+    name: 'Stasiun Gubeng',
     type: 'railroad',
     price: 200,
     railroadRents: [25, 50, 100, 200],
@@ -302,7 +302,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 36, name: 'Kesempatan', type: 'chance' },
   {
     index: 37,
-    name: 'Park Place',
+    name: 'Menteng',
     type: 'property',
     colorGroup: 'dark_blue',
     price: 350,
@@ -313,7 +313,7 @@ export const BOARD_SPACES: BoardSpace[] = [
   { index: 38, name: 'Pajak Barang Mewah', type: 'tax', taxAmount: 100 },
   {
     index: 39,
-    name: 'Boardwalk',
+    name: 'SCBD Jakarta',
     type: 'property',
     colorGroup: 'dark_blue',
     price: 400,

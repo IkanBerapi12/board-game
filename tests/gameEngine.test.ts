@@ -62,31 +62,31 @@ test('Board data and card decks match Monopoly specifications', () => {
   assert.equal(CHANCE_CARDS.length, 16);
   assert.equal(COMMUNITY_CHEST_CARDS.length, 16);
 
-  // Drexel prices spot checks
+  // Indonesian landmarks spot checks
   const med = BOARD_SPACES[1];
-  assert.equal(med.name, 'Mediterranean Avenue');
+  assert.equal(med.name, 'Kota Tua');
   assert.equal(med.price, 60);
   assert.deepEqual(med.rents, [2, 10, 30, 90, 160, 250]);
   assert.equal(med.mortgage, 30);
 
   const boardwalk = BOARD_SPACES[39];
-  assert.equal(boardwalk.name, 'Boardwalk');
+  assert.equal(boardwalk.name, 'SCBD Jakarta');
   assert.equal(boardwalk.price, 400);
   assert.deepEqual(boardwalk.rents, [50, 200, 600, 1400, 1700, 2000]);
   assert.equal(boardwalk.mortgage, 200);
 
   const electric = BOARD_SPACES[12];
-  assert.equal(electric.name, 'Electric Company');
+  assert.equal(electric.name, 'Listrik PLN');
   assert.equal(electric.price, 150);
   assert.equal(electric.mortgage, 75);
 
   const water = BOARD_SPACES[28];
-  assert.equal(water.name, 'Water Works');
+  assert.equal(water.name, 'Air PDAM');
   assert.equal(water.price, 150);
   assert.equal(water.mortgage, 75);
 
   const rr = BOARD_SPACES[5];
-  assert.equal(rr.name, 'Reading Railroad');
+  assert.equal(rr.name, 'Stasiun Gambir');
   assert.equal(rr.price, 200);
   assert.deepEqual(rr.railroadRents, [25, 50, 100, 200]);
 
