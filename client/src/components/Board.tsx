@@ -52,6 +52,32 @@ function renderSpaceIcon(type: string, index: number): string {
   }
 }
 
+const DIE_PIP_POSITIONS: Record<number, number[]> = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+const DieFace: React.FC<{ value: number; rolling: boolean }> = ({ value, rolling }) => {
+  const pips = DIE_PIP_POSITIONS[value] ?? DIE_PIP_POSITIONS[1];
+  return (
+    <div
+      className={`die-face ${rolling ? 'rolling' : ''}`}
+      data-value={value}
+      aria-label={`Dadu ${value}`}
+    >
+      {Array.from({ length: 9 }).map((_, idx) => (
+        <div key={idx} className="die-cell">
+          {pips.includes(idx) && <span className="die-dot" />}
+        </div>
+      ))}
+    </div>
+  );
+};
+
 export const Board: React.FC<BoardProps> = ({
   gameState,
   myPlayerId,
@@ -61,6 +87,15 @@ export const Board: React.FC<BoardProps> = ({
   const currentPlayer = gameState.players[gameState.currentPlayerIndex];
   const isMyTurn = Boolean(myPlayerId && currentPlayer?.id === myPlayerId);
   const myPlayer = gameState.players.find((p) => p.id === myPlayerId);
+
+  const latestRollLogId = gameState.logs.find((l) => l.type === 'roll')?.id ?? null;
+  const lastDiceRef = useRef<[number, number] | null>(gameState.lastDice);
+  lastDiceRef.current = gameState.lastDice;
+
+  const [displayDice, setDisplayDice] = useState<[number, number] | null>(gameState.lastDice);
+  const [isRollingDice, setIsRollingDice] = useState(false);
+  const prevRollLogIdRef = useRef<string | null>(latestRollLogId);
+  const diceAnimUntilRef = useRef<number>(0);
 
   const [displayPositions, setDisplayPositions] = useState<Record<string, number>>(() => {
     const init: Record<string, number> = {};
@@ -73,7 +108,47 @@ export const Board: React.FC<BoardProps> = ({
   >({});
 
   useEffect(() => {
+    const currentDice = lastDiceRef.current;
+    if (!currentDice) {
+      setDisplayDice(null);
+      setIsRollingDice(false);
+      prevRollLogIdRef.current = latestRollLogId;
+      return;
+    }
+
+    if (latestRollLogId === prevRollLogIdRef.current) {
+      return;
+    }
+
+    prevRollLogIdRef.current = latestRollLogId;
+    const finalDice: [number, number] = [currentDice[0], currentDice[1]];
+    const durationMs = 520;
+    diceAnimUntilRef.current = Date.now() + durationMs;
+    setIsRollingDice(true);
+    sfx.dice();
+
+    const intervalId = window.setInterval(() => {
+      setDisplayDice([
+        Math.floor(Math.random() * 6) + 1,
+        Math.floor(Math.random() * 6) + 1,
+      ]);
+    }, 70);
+
+    const stopId = window.setTimeout(() => {
+      window.clearInterval(intervalId);
+      setDisplayDice(finalDice);
+      setIsRollingDice(false);
+    }, durationMs);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.clearTimeout(stopId);
+    };
+  }, [latestRollLogId]);
+
+  useEffect(() => {
     const posSig = animRef.current;
+    const stepWait = Math.max(60, diceAnimUntilRef.current - Date.now() + 40);
 
     for (const p of gameState.players) {
       const existing = posSig[p.id];
@@ -111,8 +186,6 @@ export const Board: React.FC<BoardProps> = ({
         continue;
       }
 
-      setSteppingIds((prev) => ({ ...prev, [p.id]: true }));
-
       const tick = () => {
         const entry = posSig[p.id];
         if (!entry) return;
@@ -121,6 +194,7 @@ export const Board: React.FC<BoardProps> = ({
           setSteppingIds((prev) => ({ ...prev, [p.id]: false }));
           return;
         }
+        setSteppingIds((prev) => ({ ...prev, [p.id]: true }));
         entry.current = (entry.current + dir + BOARD_SIZE) % BOARD_SIZE;
         const nextPos = entry.current;
         setDisplayPositions((prev) => ({ ...prev, [p.id]: nextPos }));
@@ -136,7 +210,7 @@ export const Board: React.FC<BoardProps> = ({
         }
       };
 
-      existing.timer = window.setTimeout(tick, 60);
+      existing.timer = window.setTimeout(tick, stepWait);
     }
   }, [gameState.players]);
 
@@ -282,10 +356,10 @@ export const Board: React.FC<BoardProps> = ({
         )}
 
         <div className="center-action-box">
-          {gameState.lastDice && (
+          {displayDice && (
             <div className="dice-row">
-              <div className="die-face">{gameState.lastDice[0]}</div>
-              <div className="die-face">{gameState.lastDice[1]}</div>
+              <DieFace value={displayDice[0]} rolling={isRollingDice} />
+              <DieFace value={displayDice[1]} rolling={isRollingDice} />
             </div>
           )}
 
@@ -311,7 +385,8 @@ export const Board: React.FC<BoardProps> = ({
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
                   <button
                     className="btn btn-primary"
-                    onClick={() => runAction('game:roll', () => sfx.dice())}
+                    disabled={isRollingDice}
+                    onClick={() => runAction('game:roll')}
                   >
                     <Dices size={17} /> {myPlayer?.inJail ? 'Lempar Dadu Kembar' : 'Lempar Dadu'}
                   </button>
@@ -340,7 +415,8 @@ export const Board: React.FC<BoardProps> = ({
               {isMyTurn && gameState.phase === 'utility_card_roll' && (
                 <button
                   className="btn btn-warning"
-                  onClick={() => runAction('game:roll', () => sfx.dice())}
+                  disabled={isRollingDice}
+                  onClick={() => runAction('game:roll')}
                 >
                   <Dices size={17} /> Lempar Dadu (Bayar 10× Kartu Utilitas)
                 </button>
