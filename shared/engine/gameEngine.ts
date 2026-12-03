@@ -183,6 +183,27 @@ export function addPlayer(
   return player;
 }
 
+export function selectPlayerToken(
+  state: GameState,
+  playerId: string,
+  token: TokenId
+): void {
+  if (state.phase !== 'lobby') {
+    throw new Error('Bidak hanya dapat diubah di dalam lobby sebelum permainan dimulai');
+  }
+  const player = getPlayer(state, playerId);
+  const tokenInfo = TOKENS.find((t) => t.id === token);
+  if (!tokenInfo) {
+    throw new Error('Bidak tidak valid');
+  }
+  const takenBy = state.players.find((p) => p.id !== playerId && p.token === token);
+  if (takenBy) {
+    throw new Error(`Bidak ${tokenInfo.name} sudah dipakai oleh ${takenBy.name}`);
+  }
+  player.token = tokenInfo.id;
+  player.color = tokenInfo.color;
+}
+
 export function removePlayerFromLobby(state: GameState, playerId: string): void {
   if (state.phase !== 'lobby') {
     throw new Error('Hanya bisa menghapus pemain saat di lobby');

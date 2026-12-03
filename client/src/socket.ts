@@ -22,6 +22,7 @@ import {
   resolveMortgageTransfer,
   respondTrade,
   rollDice,
+  selectPlayerToken,
   sellAllBuildingsInGroup,
   sellHouse,
   sendAuctionChat,
@@ -264,6 +265,9 @@ class PeerTransport {
           payload.mode as GameMode,
           payload.timeLimitMinutes as number | undefined
         );
+        break;
+      case 'room:select_token':
+        selectPlayerToken(state, playerId, payload.token as TokenId);
         break;
       case 'game:start':
         startGame(state, playerId);

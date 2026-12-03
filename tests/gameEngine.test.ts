@@ -26,6 +26,7 @@ import {
   resolveMortgageTransfer,
   respondTrade,
   rollDice,
+  selectPlayerToken,
   sellAllBuildingsInGroup,
   sellHouse,
   sendAuctionChat,
@@ -632,4 +633,22 @@ test('Global chat room works continuously from lobby through active game and ban
   sendGlobalChat(state, p1.id, 'GG guys, lanjut terus!');
   assert.equal(state.globalChat.some((m) => m.senderId === p1.id && m.text === 'GG guys, lanjut terus!'), true);
   assert.throws(() => sendGlobalChat(state, p1.id, '   '));
+});
+
+test('Players select exclusive tokens inside the lobby waiting room without duplicates', () => {
+  const state = createInitialGameState('TOK1', 'p1', 'standard', 30);
+  const p1 = addPlayer(state, 'p1', 'Alex');
+  const p2 = addPlayer(state, 'p2', 'Dina');
+  assert.notEqual(p1.token, p2.token); // auto-assigned distinct initial tokens
+
+  // p2 cannot pick p1's currently held token
+  assert.throws(() => selectPlayerToken(state, p2.id, p1.token));
+
+  // p2 can switch to an available token ('dog'), updating token & color
+  selectPlayerToken(state, p2.id, 'dog');
+  assert.equal(p2.token, 'dog');
+
+  // Once game starts, token cannot be changed
+  startGame(state, p1.id);
+  assert.throws(() => selectPlayerToken(state, p1.id, 'boot'));
 });

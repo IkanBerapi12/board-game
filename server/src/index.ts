@@ -23,6 +23,7 @@ import {
   resolveMortgageTransfer,
   respondTrade,
   rollDice,
+  selectPlayerToken,
   sellAllBuildingsInGroup,
   sellHouse,
   sendAuctionChat,
@@ -167,6 +168,15 @@ io.on('connection', (socket) => {
     (payload: { roomId: string; mode: GameMode; timeLimitMinutes?: number }, ack?: AckFn) => {
       withAction(socket.id, payload.roomId, ack, (state, playerId) => {
         setGameSettings(state, playerId, payload.mode, payload.timeLimitMinutes);
+      });
+    }
+  );
+
+  socket.on(
+    'room:select_token',
+    (payload: { roomId: string; token: TokenId }, ack?: AckFn) => {
+      withAction(socket.id, payload.roomId, ack, (state, playerId) => {
+        selectPlayerToken(state, playerId, payload.token);
       });
     }
   );

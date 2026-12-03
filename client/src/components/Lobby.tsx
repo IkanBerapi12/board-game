@@ -22,7 +22,6 @@ export const Lobby: React.FC<LobbyProps> = ({
 }) => {
   const [name, setName] = useState('');
   const [joinCode, setJoinCode] = useState(initialRoomCode);
-  const [selectedToken, setSelectedToken] = useState<TokenId>('car');
   const [mode, setMode] = useState<GameMode>('standard');
   const [timeLimitMinutes, setTimeLimitMinutes] = useState(30);
   const [busy, setBusy] = useState(false);
@@ -40,7 +39,6 @@ export const Lobby: React.FC<LobbyProps> = ({
         state: GameState;
       }>('room:create', {
         playerName: name.trim(),
-        token: selectedToken,
         mode,
         timeLimitMinutes,
       });
@@ -66,7 +64,6 @@ export const Lobby: React.FC<LobbyProps> = ({
       }>('room:join', {
         roomId: joinCode.trim().toUpperCase(),
         playerName: name.trim(),
-        token: selectedToken,
       });
       onSessionReady(res.roomId, res.playerId, res.state);
     } catch (err) {
@@ -171,6 +168,44 @@ export const Lobby: React.FC<LobbyProps> = ({
           </div>
 
           <div className="form-group">
+            <label>Pilih Bidakmu (eksklusif per pemain)</label>
+            <div className="token-grid">
+              {TOKENS.map((t) => {
+                const usedBy = gameState.players.find((p) => p.token === t.id);
+                const isMine = usedBy?.id === playerId;
+                const isTaken = Boolean(usedBy && !isMine);
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    disabled={isTaken}
+                    className={`token-chip ${isMine ? 'selected' : ''} ${isTaken ? 'taken' : ''}`}
+                    onClick={() => {
+                      if (!isMine && !isTaken) {
+                        emitAction('room:select_token', {
+                          roomId: gameState.roomId,
+                          token: t.id,
+                        }).catch((err) => onError(err.message));
+                      }
+                    }}
+                  >
+                    <span style={{ fontSize: '1.35rem' }}>{t.emoji}</span>
+                    <span style={{ fontWeight: 700 }}>{t.name}</span>
+                    <span
+                      style={{
+                        fontSize: '0.66rem',
+                        color: isMine ? '#38bdf8' : isTaken ? '#94a3b8' : '#4ade80',
+                      }}
+                    >
+                      {isMine ? 'Dipilih' : isTaken ? usedBy!.name : 'Tersedia'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="form-group">
             <label>Mode Peraturan Permainan</label>
             <select
               className="select"
@@ -258,7 +293,7 @@ export const Lobby: React.FC<LobbyProps> = ({
       </div>
 
       <div className="panel-card" style={{ marginBottom: 20 }}>
-        <div className="form-group">
+        <div className="form-group" style={{ marginBottom: 0 }}>
           <label>Nama Pemain</label>
           <input
             className="input"
@@ -267,23 +302,6 @@ export const Lobby: React.FC<LobbyProps> = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-        </div>
-
-        <div className="form-group" style={{ marginBottom: 0 }}>
-          <label>Pilih Bidakmu</label>
-          <div className="token-grid">
-            {TOKENS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`token-chip ${selectedToken === t.id ? 'selected' : ''}`}
-                onClick={() => setSelectedToken(t.id)}
-              >
-                <span style={{ fontSize: '1.35rem' }}>{t.emoji}</span>
-                <span>{t.name}</span>
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
